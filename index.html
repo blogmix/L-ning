@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Co-Draw Live</title>
+    <title>L-ning | Рисуй вместе</title>
     <!-- Ссылка на манифест для режима приложения -->
     <link rel="manifest" href="manifest.json">
     <style>
@@ -14,7 +14,7 @@
             height: 100%;
             overflow: hidden;
             font-family: sans-serif;
-            /* Красивый градиентный фон */
+            /* Твой красивый градиентный фон */
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         }
         canvas {
@@ -94,9 +94,6 @@
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            // После изменения размера нужно перерисовать фон, но для простоты
-            // в этом примере мы просто очищаем холст. В реальном проекте
-            // нужно сохранять и восстанавливать историю.
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
         window.addEventListener('resize', resizeCanvas);
@@ -109,8 +106,8 @@
         let lastX = 0;
         let lastY = 0;
 
-        // Подключение к серверу (замените URL на ваш адрес с Render после развертывания)
-        const socket = io('http://localhost:3000'); // <-- ВАЖНО: замените после развертывания!
+        // Подключение к твоему серверу на Render
+        const socket = io('https://l-ning.onrender.com');
 
         // --- Обработчики событий от сервера ---
         socket.on('draw', (data) => {
@@ -118,7 +115,7 @@
         });
 
         socket.on('erase', (data) => {
-            drawLine(data.x0, data.y0, data.x1, data.y1, '#ffffff', 20, true);
+            drawLine(data.x0, data.y0, data.x1, data.y1, null, 20, true);
         });
 
         socket.on('clear', () => {
@@ -135,11 +132,10 @@
             if (!isDrawing) return;
             const [currentX, currentY] = getCoordinates(e);
 
-            const color = isEraser ? 'rgba(255,255,255,1)' : currentColor;
-            const size = isEraser ? 20 : 3;
+            const size = isEraser ? 30 : 3;
 
             // Рисуем линию локально
-            drawLine(lastX, lastY, currentX, currentY, color, size, isEraser);
+            drawLine(lastX, lastY, currentX, currentY, currentColor, size, isEraser);
 
             // Отправляем данные на сервер
             if (isEraser) {
@@ -155,28 +151,33 @@
             isDrawing = false;
         }
 
-        function drawLine(x0, y0, x1, y1, color, size, isEraser) {
+        function drawLine(x0, y0, x1, y1, color, size, eraseMode) {
             ctx.beginPath();
             ctx.moveTo(x0, y0);
             ctx.lineTo(x1, y1);
-            ctx.strokeStyle = color;
+            
+            if (eraseMode) {
+                // Режим ластика (стирает до фона)
+                ctx.globalCompositeOperation = 'destination-out';
+            } else {
+                // Режим кисти
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = color;
+            }
+            
             ctx.lineWidth = size;
             ctx.lineCap = 'round';
             ctx.stroke();
-            if (isEraser) {
-                // Для эффекта ластика можно использовать globalCompositeOperation, но
-                // для простоты в этом примере мы просто рисуем белым (или цветом фона).
-                // В реальном приложении лучше использовать 'destination-out'.
-            }
+            
+            // Возвращаем стандартный режим
+            ctx.globalCompositeOperation = 'source-over'; 
         }
 
         function getCoordinates(e) {
             if (e.touches && e.touches.length > 0) {
-                // Для touch-событий
                 const rect = canvas.getBoundingClientRect();
                 return [e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top];
             }
-            // Для мыши
             return [e.clientX, e.clientY];
         }
 
@@ -186,7 +187,6 @@
         canvas.addEventListener('mouseup', stopDrawing);
         canvas.addEventListener('mouseout', stopDrawing);
 
-        // Для мобильных устройств (touch-события)
         canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
         canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
         canvas.addEventListener('touchend', (e) => { e.preventDefault(); stopDrawing(); }, { passive: false });
