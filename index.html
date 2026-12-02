@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Co-Draw Live</title>
+    <!-- Ссылка на манифест для режима приложения -->
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: sans-serif;
+            /* Красивый градиентный фон */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: crosshair;
+            touch-action: none; /* Важно для рисования пальцем */
+        }
+        .toolbar {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 30px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .toolbar input[type="color"] {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+        }
+        .toolbar button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background: #764ba2;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .toolbar button.active {
+            background: #e74c3c; /* Красный цвет для ластика */
+        }
+        .toolbar button:hover {
+            background: #5a3a7a;
+        }
+        .toolbar button.active:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Панель инструментов -->
+    <div class="toolbar">
+        <input type="color" id="colorPicker" value="#000000">
+        <button id="eraserBtn">Ластик</button>
+        <button id="clearBtn">Очистить всё</button>
+    </div>
+
+    <!-- Холст для рисования -->
+    <canvas id="drawingCanvas"></canvas>
+
+    <!-- Подключаем Socket.IO с клиента -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const colorPicker = document.getElementById('colorPicker');
+        const eraserBtn = document.getElementById('eraserBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Устанавливаем размер холста на весь экран
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            // После изменения размера нужно перерисовать фон, но для простоты
+            // в этом примере мы просто очищаем холст. В реальном проекте
+            // нужно сохранять и восстанавливать историю.
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Настройки рисования
+        let isDrawing = false;
+        let currentColor = colorPicker.value;
+        let isEraser = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Подключение к серверу (замените URL на ваш адрес с Render после развертывания)
+        const socket = io('http://localhost:3000'); // <-- ВАЖНО: замените после развертывания!
+
+        // --- Обработчики событий от сервера ---
+        socket.on('draw', (data) => {
+            drawLine(data.x0, data.y0, data.x1, data.y1, data.color, data.size, false);
+        });
+
+        socket.on('erase', (data) => {
+            drawLine(data.x0, data.y0, data.x1, data.y1, '#ffffff', 20, true);
+        });
+
+        socket.on('clear', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        });
+
+        // --- Логика рисования ---
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = getCoordinates(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const [currentX, currentY] = getCoordinates(e);
+
+            const color = isEraser ? 'rgba(255,255,255,1)' : currentColor;
+            const size = isEraser ? 20 : 3;
+
+            // Рисуем линию локально
+            drawLine(lastX, lastY, currentX, currentY, color, size, isEraser);
+
+            // Отправляем данные на сервер
+            if (isEraser) {
+                socket.emit('erase', { x0: lastX, y0: lastY, x1: currentX, y1: currentY });
+            } else {
+                socket.emit('draw', { x0: lastX, y0: lastY, x1: currentX, y1: currentY, color: currentColor, size: 3 });
+            }
+
+            [lastX, lastY] = [currentX, currentY];
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function drawLine(x0, y0, x1, y1, color, size, isEraser) {
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = size;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            if (isEraser) {
+                // Для эффекта ластика можно использовать globalCompositeOperation, но
+                // для простоты в этом примере мы просто рисуем белым (или цветом фона).
+                // В реальном приложении лучше использовать 'destination-out'.
+            }
+        }
+
+        function getCoordinates(e) {
+            if (e.touches && e.touches.length > 0) {
+                // Для touch-событий
+                const rect = canvas.getBoundingClientRect();
+                return [e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top];
+            }
+            // Для мыши
+            return [e.clientX, e.clientY];
+        }
+
+        // --- Слушатели событий ---
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Для мобильных устройств (touch-события)
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
+        canvas.addEventListener('touchend', (e) => { e.preventDefault(); stopDrawing(); }, { passive: false });
+
+        // --- Элементы управления ---
+        colorPicker.addEventListener('input', (e) => {
+            currentColor = e.target.value;
+            isEraser = false;
+            eraserBtn.classList.remove('active');
+        });
+
+        eraserBtn.addEventListener('click', () => {
+            isEraser = !isEraser;
+            eraserBtn.classList.toggle('active', isEraser);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Очистить холст для всех?')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                socket.emit('clear');
+            }
+        });
+    </script>
+</body>
+</html>
