@@ -3,212 +3,518 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Co-Draw Live</title>
-    <!-- Ссылка на манифест для режима приложения -->
+    <title>L-ning | Бесконечное рисование</title>
     <link rel="manifest" href="manifest.json">
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap');
+
         body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: sans-serif;
-            /* Красивый градиентный фон */
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; font-family: 'Nunito', sans-serif;
+            background-color: #ffffff; user-select: none;
         }
+
         canvas {
-            display: block;
-            position: absolute;
-            top: 0;
-            left: 0;
-            cursor: crosshair;
-            touch-action: none; /* Важно для рисования пальцем */
+            display: block; position: absolute; top: 0; left: 0;
+            cursor: crosshair; touch-action: none;
         }
+
+        /* Плашка координат */
+        .coords-display {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(230, 230, 230, 0.85);
+            backdrop-filter: blur(5px);
+            padding: 12px 20px; border-radius: 12px;
+            font-family: monospace; font-size: 20px; font-weight: 800;
+            color: #333; cursor: pointer; transition: all 0.2s;
+            border: 2px solid rgba(180, 180, 180, 0.6); z-index: 10;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .coords-display:hover { background: rgba(220, 220, 220, 1); transform: scale(1.02); }
+
+        /* Панель инструментов (Десктоп) */
         .toolbar {
-            position: absolute;
-            top: 15px;
-            left: 50%;
+            position: absolute; bottom: 30px; left: 50%;
             transform: translateX(-50%);
             background: rgba(255, 255, 255, 0.9);
-            padding: 10px 15px;
-            border-radius: 30px;
-            display: flex;
-            gap: 15px;
-            align-items: center;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            z-index: 10;
+            backdrop-filter: blur(10px);
+            padding: 15px 25px; border-radius: 24px;
+            display: flex; gap: 15px; align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6);
+            flex-wrap: wrap; justify-content: center; max-width: 95vw;
+            transition: all 0.3s ease;
         }
-        .toolbar input[type="color"] {
-            width: 40px;
-            height: 40px;
-            border: none;
-            border-radius: 50%;
-            cursor: pointer;
-            background: none;
+
+        .tool-group {
+            display: flex; align-items: center; gap: 10px;
+            padding-right: 15px; border-right: 1px solid #e0e0e0;
         }
-        .toolbar button {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 20px;
-            background: #764ba2;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.2s;
+        .tool-group:last-child { border-right: none; padding-right: 0; }
+
+        .tool-btn {
+            background: none; border: none; font-size: 22px;
+            cursor: pointer; padding: 8px; border-radius: 12px;
+            transition: all 0.2s; display: flex; justify-content: center;
+            align-items: center; width: 40px; height: 40px; color: #555;
         }
-        .toolbar button.active {
-            background: #e74c3c; /* Красный цвет для ластика */
+        .tool-btn:hover { background: #f0f0f0; }
+        .tool-btn.active {
+            background: #764ba2; color: white;
+            box-shadow: 0 4px 10px rgba(118, 75, 162, 0.3);
         }
-        .toolbar button:hover {
-            background: #5a3a7a;
+
+        .color-picker-wrapper {
+            position: relative; width: 40px; height: 40px;
+            border-radius: 50%; overflow: hidden; cursor: pointer;
+            border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
-        .toolbar button.active:hover {
-            background: #c0392b;
+        .color-picker-wrapper input[type="color"] {
+            position: absolute; top: -10px; left: -10px;
+            width: 60px; height: 60px; cursor: pointer; border: none; padding: 0;
+        }
+
+        .slider-wrapper {
+            display: flex; flex-direction: column;
+            align-items: center; font-size: 12px; color: #666; gap: 5px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none; width: 70px; height: 6px;
+            background: #e0e0e0; border-radius: 3px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px;
+            background: #764ba2; border-radius: 50%; cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .teleport-input {
+            width: 160px; padding: 10px; border: 1px solid #ccc;
+            border-radius: 10px; font-family: monospace; text-align: center;
+            font-size: 14px; outline: none; transition: 0.2s;
+        }
+        .teleport-input:focus { border-color: #764ba2; box-shadow: 0 0 0 2px rgba(118, 75, 162, 0.2); }
+
+        .toast {
+            position: absolute; top: 80px; left: 20px;
+            background: #4caf50; color: white; padding: 8px 15px;
+            border-radius: 8px; font-size: 14px; opacity: 0;
+            transition: opacity 0.3s; pointer-events: none; z-index: 20;
+        }
+        .toast.show { opacity: 1; }
+
+        .hint {
+            position: absolute; bottom: 10px; left: 50%;
+            transform: translateX(-50%); color: #888;
+            font-size: 12px; pointer-events: none; text-align: center;
+            background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        /* =========================================
+           АДАПТИВНОСТЬ ДЛЯ ТЕЛЕФОНОВ (СЖАТЫЙ ИНТЕРФЕЙС)
+           ========================================= */
+        @media (max-width: 768px) {
+            .desktop-only { display: none !important; } /* Скрываем поворот на телефоне */
+            .hint { display: none !important; } /* Скрываем подсказку */
+
+            .coords-display {
+                top: 10px; left: 10px;
+                padding: 8px 12px; font-size: 16px;
+            }
+
+            .toolbar {
+                bottom: 15px;
+                padding: 8px 12px;
+                gap: 8px;
+                border-radius: 16px;
+                width: 95vw;
+                box-sizing: border-box;
+                justify-content: space-evenly;
+            }
+
+            .tool-group {
+                padding-right: 8px;
+                gap: 5px;
+            }
+
+            .tool-btn {
+                width: 34px; height: 34px;
+                font-size: 18px; padding: 4px;
+            }
+
+            .color-picker-wrapper {
+                width: 30px; height: 30px;
+                border-width: 2px;
+            }
+            .color-picker-wrapper input[type="color"] {
+                width: 50px; height: 50px; top: -10px; left: -10px;
+            }
+
+            .slider-wrapper { font-size: 10px; gap: 2px; }
+            input[type="range"] { width: 45px; height: 4px; }
+            input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; }
+
+            .teleport-input {
+                width: 100px; padding: 6px; font-size: 12px;
+            }
         }
     </style>
 </head>
 <body>
 
-    <!-- Панель инструментов -->
-    <div class="toolbar">
-        <input type="color" id="colorPicker" value="#000000">
-        <button id="eraserBtn">Ластик</button>
-        <button id="clearBtn">Очистить всё</button>
+    <div class="coords-display" id="coordsDisplay" title="Нажмите, чтобы скопировать">
+        X: 00000 | Z: 00000
     </div>
+    <div class="toast" id="toast">Скопировано!</div>
 
-    <!-- Холст для рисования -->
     <canvas id="drawingCanvas"></canvas>
 
-    <!-- Подключаем Socket.IO с клиента -->
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <div class="toolbar">
+        <div class="tool-group">
+            <button class="tool-btn active" id="penBtn" title="Кисть">✏️</button>
+            <button class="tool-btn" id="eraserBtn" title="Ластик">🧽</button>
+        </div>
 
+        <div class="tool-group">
+            <div class="color-picker-wrapper">
+                <input type="color" id="colorPicker" value="#000000">
+            </div>
+            <div class="slider-wrapper">
+                <span>Кисть</span>
+                <input type="range" id="penSize" min="1" max="50" value="3">
+            </div>
+            <div class="slider-wrapper">
+                <span>Ластик</span>
+                <input type="range" id="eraserSize" min="10" max="100" value="30">
+            </div>
+        </div>
+
+        <!-- Кнопки поворота (скроются на телефоне) -->
+        <div class="tool-group desktop-only">
+            <button class="tool-btn" id="rotLeft" title="Повернуть влево">🔄</button>
+            <button class="tool-btn" id="rotRight" title="Повернуть вправо">🔁</button>
+        </div>
+
+        <div class="tool-group">
+            <input type="text" id="tpInput" class="teleport-input" placeholder="X: 00000 | Z: 00000">
+        </div>
+    </div>
+
+    <div class="hint">ПК: ПКМ — двигать, Колесико — зум. Телефон: 2 пальца — двигать, зум и поворот.</div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
+        
+        // UI
         const colorPicker = document.getElementById('colorPicker');
+        const penSizeSlider = document.getElementById('penSize');
+        const eraserSizeSlider = document.getElementById('eraserSize');
+        const penBtn = document.getElementById('penBtn');
         const eraserBtn = document.getElementById('eraserBtn');
-        const clearBtn = document.getElementById('clearBtn');
+        const coordsDisplay = document.getElementById('coordsDisplay');
+        const tpInput = document.getElementById('tpInput');
+        const toast = document.getElementById('toast');
 
-        // Устанавливаем размер холста на весь экран
+        // Состояние
+        let currentTool = 'pen'; 
+        let currentColor = colorPicker.value;
+
+        // Камера
+        let cam = {
+            x: parseFloat(localStorage.getItem('camX')) || 0,
+            z: parseFloat(localStorage.getItem('camZ')) || 0,
+            zoom: parseFloat(localStorage.getItem('camZoom')) || 1,
+            rotation: parseFloat(localStorage.getItem('camRot')) || 0
+        };
+
+        let lines = []; 
+
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            // После изменения размера нужно перерисовать фон, но для простоты
-            // в этом примере мы просто очищаем холст. В реальном проекте
-            // нужно сохранять и восстанавливать историю.
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            redrawAll();
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        // Настройки рисования
+        function formatCoord(val) {
+            let str = Math.round(val).toString();
+            if (str.startsWith('-')) return '-' + str.substring(1).padStart(4, '0');
+            return str.padStart(5, '0');
+        }
+
+        function updateCoordsUI() {
+            coordsDisplay.innerText = `X: ${formatCoord(cam.x)} | Z: ${formatCoord(cam.z)}`;
+        }
+        updateCoordsUI();
+
+        function saveCamera() {
+            localStorage.setItem('camX', cam.x);
+            localStorage.setItem('camZ', cam.z);
+            localStorage.setItem('camZoom', cam.zoom);
+            localStorage.setItem('camRot', cam.rotation);
+            updateCoordsUI();
+        }
+
+        // --- МАТЕМАТИКА КАМЕРЫ ---
+        function screenToWorld(sx, sy) {
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            let dx = sx - cx;
+            let dy = sy - cy;
+            
+            const cos = Math.cos(-cam.rotation);
+            const sin = Math.sin(-cam.rotation);
+            let rx = dx * cos - dy * sin;
+            let ry = dx * sin + dy * cos;
+            
+            rx /= cam.zoom;
+            ry /= cam.zoom;
+            
+            return { x: cam.x + rx, y: cam.z + ry };
+        }
+
+        function applyCameraTransform() {
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(cam.zoom, cam.zoom);
+            ctx.rotate(cam.rotation);
+            ctx.translate(-cam.x, -cam.z);
+        }
+
+        // --- ВЗАИМОДЕЙСТВИЕ ---
         let isDrawing = false;
-        let currentColor = colorPicker.value;
-        let isEraser = false;
-        let lastX = 0;
-        let lastY = 0;
+        let isPanning = false;
+        let lastScreenX = 0, lastScreenY = 0;
+        let initialDist = 0, initialAngle = 0; // Для мультитача
 
-        // Подключение к серверу (замените URL на ваш адрес с Render после развертывания)
-        const socket = io('http://localhost:3000'); // <-- ВАЖНО: замените после развертывания!
+        const socket = io('https://l-ning.onrender.com');
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-        // --- Обработчики событий от сервера ---
-        socket.on('draw', (data) => {
-            drawLine(data.x0, data.y0, data.x1, data.y1, data.color, data.size, false);
-        });
+        function startAction(e) {
+            const isRightClick = e.button === 2;
+            const touches = e.touches;
 
-        socket.on('erase', (data) => {
-            drawLine(data.x0, data.y0, data.x1, data.y1, '#ffffff', 20, true);
-        });
-
-        socket.on('clear', () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        });
-
-        // --- Логика рисования ---
-        function startDrawing(e) {
-            isDrawing = true;
-            [lastX, lastY] = getCoordinates(e);
-        }
-
-        function draw(e) {
-            if (!isDrawing) return;
-            const [currentX, currentY] = getCoordinates(e);
-
-            const color = isEraser ? 'rgba(255,255,255,1)' : currentColor;
-            const size = isEraser ? 20 : 3;
-
-            // Рисуем линию локально
-            drawLine(lastX, lastY, currentX, currentY, color, size, isEraser);
-
-            // Отправляем данные на сервер
-            if (isEraser) {
-                socket.emit('erase', { x0: lastX, y0: lastY, x1: currentX, y1: currentY });
-            } else {
-                socket.emit('draw', { x0: lastX, y0: lastY, x1: currentX, y1: currentY, color: currentColor, size: 3 });
+            if (touches && touches.length === 2) {
+                initialDist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+                initialAngle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
             }
 
-            [lastX, lastY] = [currentX, currentY];
+            if (isRightClick || (touches && touches.length === 2)) {
+                isPanning = true;
+                const pos = touches && touches.length === 2 ? 
+                    { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 } : 
+                    { x: e.clientX, y: e.clientY };
+                lastScreenX = pos.x;
+                lastScreenY = pos.y;
+                if (isRightClick) canvas.style.cursor = 'grabbing';
+                return;
+            }
+
+            if (!isRightClick && (!touches || touches.length === 1)) {
+                isDrawing = true;
+                const pos = touches ? touches[0] : e;
+                const world = screenToWorld(pos.clientX, pos.clientY);
+                lastScreenX = world.x;
+                lastScreenY = world.y;
+            }
         }
 
-        function stopDrawing() {
+        function doAction(e) {
+            const touches = e.touches;
+
+            // --- ЗУМ И ПОВОРОТ (2 ПАЛЬЦА) ---
+            if (touches && touches.length === 2) {
+                if (!isPanning) {
+                    isPanning = true; // На всякий случай
+                }
+                
+                const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+                const angle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
+
+                if (initialDist > 0) {
+                    const zoomFactor = dist / initialDist;
+                    cam.zoom = Math.max(0.1, Math.min(cam.zoom * zoomFactor, 10));
+                    
+                    const angleDiff = angle - initialAngle;
+                    cam.rotation += angleDiff;
+                    
+                    saveCamera();
+                    redrawAll();
+                }
+                initialDist = dist;
+                initialAngle = angle;
+                
+                // Также двигаем холст за центром двух пальцев
+                const pos = { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 };
+                const dx = pos.x - lastScreenX;
+                const dy = pos.y - lastScreenY;
+                const cos = Math.cos(-cam.rotation);
+                const sin = Math.sin(-cam.rotation);
+                cam.x -= (dx * cos - dy * sin) / cam.zoom;
+                cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                lastScreenX = pos.x;
+                lastScreenY = pos.y;
+
+                return;
+            }
+
+            // --- ПЕРЕМЕЩЕНИЕ (ПКМ или 1 палец если не рисуем) ---
+            if (isPanning) {
+                const pos = touches && touches.length === 1 ? touches[0] : { x: e.clientX, y: e.clientY };
+                const dx = pos.x - lastScreenX;
+                const dy = pos.y - lastScreenY;
+                
+                const cos = Math.cos(-cam.rotation);
+                const sin = Math.sin(-cam.rotation);
+                cam.x -= (dx * cos - dy * sin) / cam.zoom;
+                cam.z -= (dx * sin + dy * cos) / cam.zoom;
+
+                lastScreenX = pos.x;
+                lastScreenY = pos.y;
+                
+                saveCamera();
+                redrawAll();
+                return;
+            }
+
+            // --- РИСОВАНИЕ ---
+            if (isDrawing) {
+                const pos = touches ? touches[0] : e;
+                const world = screenToWorld(pos.clientX, pos.clientY);
+                
+                let size = currentTool === 'eraser' ? parseInt(eraserSizeSlider.value) : parseInt(penSizeSlider.value);
+                let isEraser = currentTool === 'eraser';
+                let color = isEraser ? null : currentColor;
+
+                const lineData = {
+                    x0: lastScreenX, y0: lastScreenY,
+                    x1: world.x, y1: world.y,
+                    color: color, size: size, isEraser: isEraser
+                };
+
+                lines.push(lineData);
+                drawLine(lineData);
+                socket.emit('draw', lineData);
+
+                lastScreenX = world.x;
+                lastScreenY = world.y;
+            }
+        }
+
+        function stopAction() {
             isDrawing = false;
+            isPanning = false;
+            initialDist = 0;
+            initialAngle = 0;
+            canvas.style.cursor = currentTool === 'pen' ? 'crosshair' : 'cell';
         }
 
-        function drawLine(x0, y0, x1, y1, color, size, isEraser) {
+        function drawLine(data) {
+            ctx.save();
+            applyCameraTransform();
+
             ctx.beginPath();
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(x1, y1);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = size;
+            ctx.moveTo(data.x0, data.y0);
+            ctx.lineTo(data.x1, data.y1);
+            
+            if (data.isEraser) ctx.globalCompositeOperation = 'destination-out';
+            else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; }
+            
+            ctx.lineWidth = data.size;
             ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
             ctx.stroke();
-            if (isEraser) {
-                // Для эффекта ластика можно использовать globalCompositeOperation, но
-                // для простоты в этом примере мы просто рисуем белым (или цветом фона).
-                // В реальном приложении лучше использовать 'destination-out'.
-            }
+            
+            ctx.restore();
         }
 
-        function getCoordinates(e) {
-            if (e.touches && e.touches.length > 0) {
-                // Для touch-событий
-                const rect = canvas.getBoundingClientRect();
-                return [e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top];
-            }
-            // Для мыши
-            return [e.clientX, e.clientY];
+        function redrawAll() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            lines.forEach(line => drawLine(line));
         }
 
-        // --- Слушатели событий ---
-        canvas.addEventListener('mousedown', startDrawing);
-        canvas.addEventListener('mousemove', draw);
-        canvas.addEventListener('mouseup', stopDrawing);
-        canvas.addEventListener('mouseout', stopDrawing);
+        // --- СОБЫТИЯ ---
+        canvas.addEventListener('mousedown', startAction);
+        canvas.addEventListener('mousemove', doAction);
+        canvas.addEventListener('mouseup', stopAction);
+        canvas.addEventListener('mouseleave', stopAction);
 
-        // Для мобильных устройств (touch-события)
-        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
-        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
-        canvas.addEventListener('touchend', (e) => { e.preventDefault(); stopDrawing(); }, { passive: false });
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startAction(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); doAction(e); }, { passive: false });
+        canvas.addEventListener('touchend', stopAction);
+        canvas.addEventListener('touchcancel', stopAction);
 
-        // --- Элементы управления ---
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            cam.zoom = Math.max(0.1, Math.min(cam.zoom * zoomFactor, 10));
+            saveCamera();
+            redrawAll();
+        }, { passive: false });
+
+        socket.on('draw', (data) => {
+            lines.push(data);
+            drawLine(data);
+        });
+
+        // --- ИНТЕРФЕЙС ---
+        function setTool(tool) {
+            currentTool = tool;
+            penBtn.classList.remove('active');
+            eraserBtn.classList.remove('active');
+            
+            if (tool === 'pen') { penBtn.classList.add('active'); canvas.style.cursor = 'crosshair'; }
+            else if (tool === 'eraser') { eraserBtn.classList.add('active'); canvas.style.cursor = 'cell'; }
+        }
+
+        penBtn.onclick = () => setTool('pen');
+        eraserBtn.onclick = () => setTool('eraser');
         colorPicker.addEventListener('input', (e) => {
             currentColor = e.target.value;
-            isEraser = false;
-            eraserBtn.classList.remove('active');
+            setTool('pen'); 
         });
 
-        eraserBtn.addEventListener('click', () => {
-            isEraser = !isEraser;
-            eraserBtn.classList.toggle('active', isEraser);
+        coordsDisplay.addEventListener('click', () => {
+            const textToCopy = `X: ${formatCoord(cam.x)} | Z: ${formatCoord(cam.z)}`;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
         });
 
-        clearBtn.addEventListener('click', () => {
-            if (confirm('Очистить холст для всех?')) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                socket.emit('clear');
+        tpInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = tpInput.value;
+                const numbers = val.match(/-?\d+/g); 
+                
+                if (numbers && numbers.length >= 2) {
+                    cam.x = parseInt(numbers[0]);
+                    cam.z = parseInt(numbers[1]);
+                    saveCamera();
+                    redrawAll();
+                    tpInput.value = '';
+                } else {
+                    alert('Вставь координаты, например: X: 00150 | Z: -00020');
+                }
             }
         });
+
+        document.getElementById('rotLeft').onclick = () => {
+            cam.rotation -= Math.PI / 12;
+            saveCamera();
+            redrawAll();
+        };
+        document.getElementById('rotRight').onclick = () => {
+            cam.rotation += Math.PI / 12;
+            saveCamera();
+            redrawAll();
+        };
+
+        setTool('pen');
     </script>
 </body>
 </html>
