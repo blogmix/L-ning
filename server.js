@@ -19,10 +19,20 @@ io.on('connection', (socket) => {
     socket.on('join', (name) => {
         if (users[socket.id]) {
             users[socket.id].name = name;
-            // Если зашел автор, даем админку
+            // Если зашел автор, даем админку автоматически
             if (name === 'BlogMix67') {
                 users[socket.id].isAdmin = true;
+                socket.emit('admin_authenticated');
             }
+            io.emit('update_users', Object.values(users));
+        }
+    });
+
+    // СЕКРЕТНАЯ АВТОРИЗАЦИЯ (если ввели код)
+    socket.on('auth_admin', (code) => {
+        if (code === 'BlogMix67' && users[socket.id]) {
+            users[socket.id].isAdmin = true;
+            socket.emit('admin_authenticated');
             io.emit('update_users', Object.values(users));
         }
     });
@@ -35,6 +45,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('clear_canvas', () => {
+        // Проверка прав на сервере
         if (!users[socket.id] || !users[socket.id].isAdmin) return;
         allLines = [];
         io.emit('canvas_cleared');
@@ -49,7 +60,6 @@ io.on('connection', (socket) => {
     socket.on('admin_action', (data) => {
         if (!users[socket.id] || !users[socket.id].isAdmin) return;
 
-        // Ищем игрока по имени
         const targetEntry = Object.values(users).find(u => u.name === data.targetName);
         if (!targetEntry) return;
 
