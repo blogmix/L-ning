@@ -8,24 +8,25 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap');
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Nunito', sans-serif; background-color: #ffffff; user-select: none; }
-        canvas { display: block; position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; }
+        canvas { display: block; position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; z-index: 1; }
 
-        .coords-display { position: absolute; top: 10px; left: 10px; background: rgba(230, 230, 230, 0.85); backdrop-filter: blur(5px); padding: 5px 10px; border-radius: 8px; font-family: monospace; font-size: 12px; font-weight: 800; color: #333; cursor: pointer; border: 1px solid rgba(180, 180, 180, 0.6); z-index: 10; }
-        .online-counter { position: absolute; top: 40px; left: 10px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; color: #333; border: 1px solid #ccc; z-index: 10; }
+        /* Подняли z-index для всего интерфейса, чтобы кнопки всегда были сверху */
+        .coords-display { position: absolute; top: 10px; left: 10px; background: rgba(230, 230, 230, 0.85); backdrop-filter: blur(5px); padding: 5px 10px; border-radius: 8px; font-family: monospace; font-size: 12px; font-weight: 800; color: #333; cursor: pointer; border: 1px solid rgba(180, 180, 180, 0.6); z-index: 100; }
+        .online-counter { position: absolute; top: 40px; left: 10px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; color: #333; border: 1px solid #ccc; z-index: 100; }
         .online-dot { width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; box-shadow: 0 0 5px #2ecc71; }
 
-        .top-right { position: absolute; top: 15px; right: 15px; z-index: 10; }
+        .top-right { position: absolute; top: 15px; right: 15px; z-index: 100; }
         .waypoint-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); border: 2px solid #764ba2; font-size: 20px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); touch-action: manipulation; }
         .waypoint-btn:active { transform: scale(0.9); }
 
-        .secret-btn { position: absolute; top: 65px; right: 15px; width: 40px; height: 40px; z-index: 20; opacity: 0; cursor: pointer; }
+        .secret-btn { position: absolute; top: 65px; right: 15px; width: 40px; height: 40px; z-index: 110; opacity: 0; cursor: pointer; }
 
-        .announcement-banner { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(255, 235, 59, 0.95); padding: 8px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; color: #333; z-index: 11; display: none; border: 2px solid #fbc02d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-width: 80vw; }
+        .announcement-banner { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(255, 235, 59, 0.95); padding: 8px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; color: #333; z-index: 150; display: none; border: 2px solid #fbc02d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-width: 80vw; }
 
-        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 100px; height: 100px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 100px; height: 100px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 100; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         #minimapCanvas { width: 100%; height: 100%; display: block; }
 
-        .toolbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 10px 15px; border-radius: 20px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6); width: 95vw; max-width: 500px; box-sizing: border-box; }
+        .toolbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 10px 15px; border-radius: 20px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 100; border: 1px solid rgba(255, 255, 255, 0.6); width: 95vw; max-width: 500px; box-sizing: border-box; }
         .tool-group { display: flex; align-items: center; gap: 6px; padding-right: 10px; border-right: 1px solid #e0e0e0; }
         .tool-group:last-child { border-right: none; padding-right: 0; }
         .tool-btn { background: none; border: none; font-size: 18px; cursor: pointer; padding: 8px; border-radius: 10px; transition: 0.1s; display: flex; justify-content: center; align-items: center; width: 38px; height: 38px; color: #555; touch-action: manipulation; }
@@ -38,14 +39,13 @@
         input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #764ba2; border-radius: 50%; cursor: pointer; }
         .teleport-input { width: 60px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-family: monospace; text-align: center; font-size: 12px; outline: none; touch-action: manipulation; }
 
-        .modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); z-index: 100; display: none; width: 90vw; max-width: 400px; box-sizing: border-box; }
+        .modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 1000; display: none; width: 90vw; max-width: 400px; box-sizing: border-box; }
         .modal.open { display: block; }
         .modal h2 { margin-top: 0; text-align: center; color: #764ba2; font-size: 20px; }
         .modal input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
         .modal button { width: 100%; padding: 10px; background: #764ba2; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 5px; }
         .modal button:active { background: #5a3a7a; }
 
-        /* Вкладки */
         .tabs { display: flex; margin-bottom: 10px; background: #f0f0f0; border-radius: 8px; padding: 4px; }
         .tab { flex: 1; text-align: center; padding: 8px; cursor: pointer; border-radius: 6px; font-size: 14px; font-weight: bold; color: #666; touch-action: manipulation; }
         .tab.active { background: #fff; color: #764ba2; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
@@ -63,8 +63,8 @@
         .user-actions button.warning { background: #f39c12; color: white; }
         .user-actions button.primary { background: #3498db; color: white; }
 
-        .alert-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 0, 0, 0.85); z-index: 200; display: none; justify-content: center; align-items: center; color: white; font-size: 24px; font-weight: bold; text-align: center; padding: 20px; box-sizing: border-box; animation: flash 0.5s infinite alternate; }
-        @keyframes flash { from { background: rgba(255, 0, 0, 0.85); } to { background: rgba(150, 0, 0, 0.95); } }
+        .alert-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 0, 0, 0.9); z-index: 2000; display: none; justify-content: center; align-items: center; color: white; font-size: 24px; font-weight: bold; text-align: center; padding: 20px; box-sizing: border-box; animation: flash 0.5s infinite alternate; }
+        @keyframes flash { from { background: rgba(255, 0, 0, 0.9); } to { background: rgba(150, 0, 0, 0.95); } }
     </style>
 </head>
 <body>
@@ -88,7 +88,6 @@
     </div>
     <div class="secret-btn" id="secretBtn" title="Секретная кнопка"></div>
 
-    <!-- Меню точек и игроков -->
     <div class="modal" id="wpMenu" style="top: 80px; right: 15px; left: auto; transform: none; width: 280px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h2 style="font-size: 16px; margin:0;">Меню</h2>
@@ -107,7 +106,6 @@
         </div>
     </div>
 
-    <!-- Админ-панель -->
     <div class="modal admin-panel" id="adminPanel">
         <div class="admin-header">
             <h2>Админ-панель</h2>
@@ -147,342 +145,339 @@
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
-        const canvas = document.getElementById('drawingCanvas');
-        const ctx = canvas.getContext('2d');
-        const minimapCanvas = document.getElementById('minimapCanvas');
-        const mapCtx = minimapCanvas.getContext('2d');
-        const minimapContainer = document.getElementById('minimapContainer');
+        // --- ЗАЩИТА ОТ ОШИБОК ---
+        if (typeof io === 'undefined') {
+            alert('ОШИБКА: Не удалось загрузить библиотеку Socket.IO. Отключите VPN/AdBlock и обновите страницу!');
+        } else {
+            // Основной код запускается только если библиотека загрузилась
+            const canvas = document.getElementById('drawingCanvas');
+            const ctx = canvas.getContext('2d');
+            const minimapCanvas = document.getElementById('minimapCanvas');
+            const mapCtx = minimapCanvas.getContext('2d');
+            const minimapContainer = document.getElementById('minimapContainer');
 
-        const socket = io('https://l-ning.onrender.com');
+            const socket = io('https://l-ning.onrender.com');
 
-        let myName = ""; let isAdmin = false; let isBanned = false; let allUsers = [];
-        let currentTool = 'pen'; let currentColor = '#000000'; let lines = [];
-        let waypoints = JSON.parse(localStorage.getItem('waypoints')) || [];
-        let cam = { x: 0, z: 0, zoom: 1, rotation: 0 };
+            let myName = ""; let isAdmin = false; let isBanned = false; let allUsers = [];
+            let currentTool = 'pen'; let currentColor = '#000000'; let lines = [];
+            let waypoints = JSON.parse(localStorage.getItem('waypoints')) || [];
+            let cam = { x: 0, z: 0, zoom: 1, rotation: 0 };
 
-        window.onload = () => { 
-            resizeCanvas(); 
-            const savedName = localStorage.getItem('playerName');
-            if (savedName) {
-                // АВТОВХОД: Если имя есть в памяти, входим сразу
-                myName = savedName;
+            window.onload = () => { 
+                resizeCanvas(); 
+                const savedName = localStorage.getItem('playerName');
+                if (savedName) {
+                    myName = savedName;
+                    document.getElementById('nameModal').classList.remove('open');
+                    socket.emit('join', myName);
+                    
+                    if (localStorage.getItem('adminAuth') === 'true') {
+                        socket.emit('auth_admin', 'BlogMix67');
+                    }
+                } else {
+                    document.getElementById('nameModal').classList.add('open');
+                    document.getElementById('playerName').focus();
+                }
+            };
+
+            function joinGame() {
+                const name = document.getElementById('playerName').value.trim();
+                if (name) socket.emit('join', name);
+            }
+
+            socket.on('join_error', (msg) => {
+                const err = document.getElementById('nameError');
+                err.innerText = msg; err.style.display = 'block';
+            });
+
+            socket.on('join_success', () => {
+                myName = document.getElementById('playerName').value.trim();
+                localStorage.setItem('playerName', myName);
                 document.getElementById('nameModal').classList.remove('open');
-                socket.emit('join', myName);
                 
-                if (localStorage.getItem('adminAuth') === 'true') {
+                if (myName === 'BlogMix67' || localStorage.getItem('adminAuth') === 'true') {
                     socket.emit('auth_admin', 'BlogMix67');
                 }
-            } else {
-                // Если имени нет - показываем окно
-                document.getElementById('nameModal').classList.add('open');
-                document.getElementById('playerName').focus();
+            });
+
+            socket.on('name_forced', (newName) => {
+                myName = newName;
+                localStorage.setItem('playerName', newName);
+                alert('Администратор изменил ваш ник на: ' + newName);
+            });
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                minimapCanvas.width = 100; minimapCanvas.height = 100; 
+                redrawAll();
             }
-        };
+            window.addEventListener('resize', resizeCanvas);
 
-        function joinGame() {
-            const name = document.getElementById('playerName').value.trim();
-            if (name) socket.emit('join', name);
-        }
+            socket.on('admin_authenticated', () => {
+                isAdmin = true;
+                if (isAdmin) renderAdminUsers();
+            });
 
-        socket.on('join_error', (msg) => {
-            const err = document.getElementById('nameError');
-            err.innerText = msg; err.style.display = 'block';
-        });
+            const secretBtn = document.getElementById('secretBtn');
+            secretBtn.addEventListener('click', () => {
+                if (isAdmin) {
+                    document.getElementById('adminPanel').classList.add('open');
+                } else {
+                    const code = prompt('Введите код автора:');
+                    if (code === 'BlogMix67') { 
+                        localStorage.setItem('adminAuth', 'true');
+                        socket.emit('auth_admin', 'BlogMix67');
+                        document.getElementById('adminPanel').classList.add('open'); 
+                    } else if (code !== null) alert('Неверный код!');
+                }
+            });
 
-        socket.on('join_success', () => {
-            myName = document.getElementById('playerName').value.trim();
-            localStorage.setItem('playerName', myName); // Сохраняем имя навсегда
-            document.getElementById('nameModal').classList.remove('open');
+            function logoutAdmin() {
+                localStorage.removeItem('adminAuth');
+                isAdmin = false;
+                alert('Вы вышли из админки.');
+                location.reload();
+            }
+
+            function renderAdminUsers() {
+                const list = document.getElementById('usersList');
+                list.innerHTML = '';
+                allUsers.forEach(u => {
+                    if (u.name === myName) return; 
+                    const div = document.createElement('div');
+                    div.className = 'user-item';
+                    div.innerHTML = `
+                        <span>${u.name} ${u.isAdmin ? '👑' : ''} ${u.isBanned ? '🚫' : ''}</span>
+                        <div class="user-actions">
+                            <button class="primary" onclick="renameUser('${u.name}')">✏️ Ник</button>
+                            <button class="warning" onclick="triggerAlert('${u.name}')">Тревога</button>
+                            ${!u.isAdmin ? `<button class="success" onclick="adminAction('${u.name}', 'grant')">Админ</button>` : ''}
+                            ${!u.isBanned ? `<button class="danger" onclick="adminAction('${u.name}', 'ban')">Бан</button>` : ''}
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+
+            function renderPlayersList() {
+                const list = document.getElementById('onlinePlayersList');
+                list.innerHTML = '';
+                allUsers.forEach(u => {
+                    if (u.name === myName) return;
+                    const div = document.createElement('div');
+                    div.className = 'user-item';
+                    div.style.cursor = 'pointer';
+                    div.innerHTML = `<span>👤 ${u.name} ${u.isAdmin ? '👑' : ''}</span>
+                                     <div style="font-size:12px; color:#666;">Нажми, чтобы телепортироваться</div>`;
+                    div.onclick = () => {
+                        cam.x = u.x || 0; cam.z = u.z || 0;
+                        redrawAll();
+                        document.getElementById('wpMenu').classList.remove('open');
+                        alert('Вы телепортировались к ' + u.name);
+                    };
+                    list.appendChild(div);
+                });
+            }
+
+            function switchMenuTab(tab) {
+                document.getElementById('tabPoints').classList.remove('active');
+                document.getElementById('tabPlayers').classList.remove('active');
+                if (tab === 'points') {
+                    document.getElementById('tabPoints').classList.add('active');
+                    document.getElementById('pointsTab').style.display = 'block';
+                    document.getElementById('playersTab').style.display = 'none';
+                } else {
+                    document.getElementById('tabPlayers').classList.add('active');
+                    document.getElementById('pointsTab').style.display = 'none';
+                    document.getElementById('playersTab').style.display = 'block';
+                }
+            }
+
+            window.adminAction = (targetName, type) => {
+                socket.emit('admin_action', { targetName, type, text: "ВНИМАНИЕ ОТ АДМИНА!" });
+            };
+
+            window.renameUser = (targetName) => {
+                const newName = prompt('Введите новый ник для ' + targetName + ':');
+                if (newName && newName.trim() !== '') {
+                    socket.emit('admin_action', { targetName, type: 'rename', newName: newName.trim() });
+                }
+            };
+
+            window.triggerAlert = (targetName) => {
+                const text = prompt('Текст тревоги:', 'ВНИМАНИЕ!');
+                if (text !== null) {
+                    socket.emit('admin_action', { targetName, type: 'alert', text });
+                }
+            };
+
+            function sendAnnounce() { socket.emit('announce', document.getElementById('announceInput').value); }
+            function clearAll() { if (confirm('Точно очистить холст у ВСЕХ?')) socket.emit('clear_canvas'); }
+
+            socket.on('init', (data) => {
+                lines = data.lines;
+                if (data.announcement) { document.getElementById('announcementBanner').innerText = data.announcement; document.getElementById('announcementBanner').style.display = 'block'; }
+                redrawAll();
+            });
+
+            socket.on('draw', (data) => { lines.push(data); drawLine(data); drawMinimap(); });
+            socket.on('canvas_cleared', () => { lines = []; redrawAll(); });
+
+            socket.on('update_users', (users) => {
+                allUsers = users;
+                document.getElementById('onlineCount').innerText = users.length;
+                if (isAdmin) renderAdminUsers();
+                renderPlayersList();
+            });
+
+            socket.on('announcement', (text) => {
+                const banner = document.getElementById('announcementBanner');
+                banner.innerText = text; banner.style.display = text ? 'block' : 'none';
+            });
+
+            socket.on('you_are_banned', () => { isBanned = true; alert('Вас заблокировали. Вы не можете рисовать.'); setTool('none'); });
+            socket.on('custom_alert', (text) => {
+                const alertScreen = document.getElementById('alertScreen');
+                alertScreen.innerText = text; alertScreen.style.display = 'flex';
+                setTimeout(() => { alertScreen.style.display = 'none'; }, 5000);
+            });
+
+            function drawMinimap() {
+                mapCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+                if (lines.length === 0) return;
+
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                lines.forEach(l => {
+                    if (l.isEraser) return;
+                    minX = Math.min(minX, l.x0, l.x1); maxX = Math.max(maxX, l.x0, l.x1);
+                    minZ = Math.min(minZ, l.y0, l.y1); maxZ = Math.max(maxZ, l.y0, l.y1);
+                });
+                if (minX === Infinity) return;
+
+                const padding = 100; minX -= padding; maxX += padding; minZ -= padding; maxZ += padding;
+                const w = minimapCanvas.width; const h = minimapCanvas.height;
+                const scale = Math.min(w / (maxX - minX), h / (maxZ - minZ));
+
+                mapCtx.save();
+                mapCtx.translate(w/2 - ((minX + maxX) / 2) * scale, h/2 - ((minZ + maxZ) / 2) * scale);
+                mapCtx.strokeStyle = 'rgba(118, 75, 162, 0.6)';
+                mapCtx.lineWidth = 1;
+                
+                lines.forEach(l => {
+                    if (l.isEraser) return;
+                    mapCtx.beginPath(); mapCtx.moveTo(l.x0 * scale, l.y0 * scale); mapCtx.lineTo(l.x1 * scale, l.y1 * scale); mapCtx.stroke();
+                });
+                mapCtx.restore();
+            }
+
+            let isDrawing = false, isPanning = false, lastX = 0, lastY = 0, initialDist = 0, initialAngle = 0, lastTouchX = 0, lastTouchY = 0;
+            canvas.addEventListener('contextmenu', e => e.preventDefault());
             
-            if (myName === 'BlogMix67' || localStorage.getItem('adminAuth') === 'true') {
-                socket.emit('auth_admin', 'BlogMix67');
-            }
-        });
+            function screenToWorld(sx, sy) { const cx = canvas.width/2, cy = canvas.height/2; let dx = sx-cx, dy = sy-cy; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation); let rx = dx*cos - dy*sin, ry = dx*sin + dy*cos; return { x: cam.x + (rx/cam.zoom), y: cam.z + (ry/cam.zoom) }; }
+            function applyCameraTransform() { ctx.translate(canvas.width/2, canvas.height/2); ctx.scale(cam.zoom, cam.zoom); ctx.rotate(cam.rotation); ctx.translate(-cam.x, -cam.z); }
+            function drawLine(data) { ctx.save(); applyCameraTransform(); ctx.beginPath(); ctx.moveTo(data.x0, data.y0); ctx.lineTo(data.x1, data.y1); if (data.isEraser) ctx.globalCompositeOperation = 'destination-out'; else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; } ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+            function redrawAll() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); lines.forEach(line => drawLine(line)); drawMinimap(); }
 
-        // Принудительная смена ника админом
-        socket.on('name_forced', (newName) => {
-            myName = newName;
-            localStorage.setItem('playerName', newName);
-            alert('Администратор изменил ваш ник на: ' + newName);
-        });
+            canvas.addEventListener('touchstart', (e) => {
+                if (isBanned) return;
+                e.preventDefault();
+                if (e.touches.length === 1) { isDrawing = true; const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY); lastX = world.x; lastY = world.y; }
+                else if (e.touches.length === 2) {
+                    isDrawing = false; isPanning = true;
+                    initialDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    initialAngle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
+                    lastTouchX = (e.touches[0].clientX + e.touches[1].clientX) / 2; lastTouchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                }
+            }, { passive: false });
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-            minimapCanvas.width = 100; minimapCanvas.height = 100; 
-            redrawAll();
-        }
-        window.addEventListener('resize', resizeCanvas);
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (isDrawing && e.touches.length === 1) {
+                    const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+                    let size = currentTool === 'eraser' ? parseInt(document.getElementById('eraserSize').value) : parseInt(document.getElementById('penSize').value);
+                    let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
+                    lines.push(data); drawLine(data); socket.emit('draw', data); lastX = world.x; lastY = world.y; drawMinimap();
+                } else if (isPanning && e.touches.length === 2) {
+                    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    const angle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
+                    if (initialDist > 0) { cam.zoom = Math.max(0.1, Math.min(cam.zoom * (dist / initialDist), 10)); cam.rotation += (angle - initialAngle); }
+                    initialDist = dist; initialAngle = angle;
+                    const posX = (e.touches[0].clientX + e.touches[1].clientX) / 2; const posY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    const dx = posX - lastTouchX, dy = posY - lastTouchY; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
+                    cam.x -= (dx * cos - dy * sin) / cam.zoom; cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                    lastTouchX = posX; lastTouchY = posY; redrawAll();
+                }
+            }, { passive: false });
 
-        socket.on('admin_authenticated', () => {
-            isAdmin = true;
-            if (isAdmin) renderAdminUsers();
-        });
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 0) { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); }
+                else if (e.touches.length === 1) { isPanning = false; isDrawing = true; const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY); lastX = world.x; lastY = world.y; }
+            }, { passive: false });
 
-        const secretBtn = document.getElementById('secretBtn');
-        secretBtn.addEventListener('click', () => {
-            if (isAdmin) {
-                document.getElementById('adminPanel').classList.add('open');
-            } else {
-                const code = prompt('Введите код автора:');
-                if (code === 'BlogMix67') { 
-                    localStorage.setItem('adminAuth', 'true');
-                    socket.emit('auth_admin', 'BlogMix67');
-                    document.getElementById('adminPanel').classList.add('open'); 
-                } else if (code !== null) alert('Неверный код!');
-            }
-        });
-
-        function logoutAdmin() {
-            localStorage.removeItem('adminAuth');
-            isAdmin = false;
-            alert('Вы вышли из админки.');
-            location.reload();
-        }
-
-        // --- ОТРИСОВКА СПИСКОВ (АДМИНКА И МЕНЮ) ---
-        function renderAdminUsers() {
-            const list = document.getElementById('usersList');
-            list.innerHTML = '';
-            allUsers.forEach(u => {
-                if (u.name === myName) return; 
-                const div = document.createElement('div');
-                div.className = 'user-item';
-                div.innerHTML = `
-                    <span>${u.name} ${u.isAdmin ? '👑' : ''} ${u.isBanned ? '🚫' : ''}</span>
-                    <div class="user-actions">
-                        <button class="primary" onclick="renameUser('${u.name}')">✏️ Ник</button>
-                        <button class="warning" onclick="triggerAlert('${u.name}')">Тревога</button>
-                        ${!u.isAdmin ? `<button class="success" onclick="adminAction('${u.name}', 'grant')">Админ</button>` : ''}
-                        ${!u.isBanned ? `<button class="danger" onclick="adminAction('${u.name}', 'ban')">Бан</button>` : ''}
-                    </div>
-                `;
-                list.appendChild(div);
+            canvas.addEventListener('mousedown', (e) => {
+                if (isBanned) return;
+                if (e.button === 2) { isPanning = true; lastTouchX = e.clientX; lastTouchY = e.clientY; }
+                else if (e.button === 0) { isDrawing = true; const world = screenToWorld(e.clientX, e.clientY); lastX = world.x; lastY = world.y; }
             });
-        }
 
-        function renderPlayersList() {
-            const list = document.getElementById('onlinePlayersList');
-            list.innerHTML = '';
-            allUsers.forEach(u => {
-                if (u.name === myName) return;
-                const div = document.createElement('div');
-                div.className = 'user-item';
-                div.style.cursor = 'pointer';
-                div.innerHTML = `<span>👤 ${u.name} ${u.isAdmin ? '👑' : ''}</span>
-                                 <div style="font-size:12px; color:#666;">Нажми, чтобы телепортироваться</div>`;
-                div.onclick = () => {
-                    cam.x = u.x || 0; cam.z = u.z || 0;
-                    redrawAll();
-                    document.getElementById('wpMenu').classList.remove('open');
-                    alert('Вы телепортировались к ' + u.name);
-                };
-                list.appendChild(div);
+            canvas.addEventListener('mousemove', (e) => {
+                if (isPanning) {
+                    const dx = e.clientX - lastTouchX, dy = e.clientY - lastTouchY; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
+                    cam.x -= (dx * cos - dy * sin) / cam.zoom; cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                    lastTouchX = e.clientX; lastTouchY = e.clientY; redrawAll();
+                } else if (isDrawing) {
+                    const world = screenToWorld(e.clientX, e.clientY);
+                    let size = currentTool === 'eraser' ? parseInt(document.getElementById('eraserSize').value) : parseInt(document.getElementById('penSize').value);
+                    let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
+                    lines.push(data); drawLine(data); socket.emit('draw', data); lastX = world.x; lastY = world.y; drawMinimap();
+                }
             });
-        }
 
-        function switchMenuTab(tab) {
-            document.getElementById('tabPoints').classList.remove('active');
-            document.getElementById('tabPlayers').classList.remove('active');
-            if (tab === 'points') {
-                document.getElementById('tabPoints').classList.add('active');
-                document.getElementById('pointsTab').style.display = 'block';
-                document.getElementById('playersTab').style.display = 'none';
-            } else {
-                document.getElementById('tabPlayers').classList.add('active');
-                document.getElementById('pointsTab').style.display = 'none';
-                document.getElementById('playersTab').style.display = 'block';
+            canvas.addEventListener('mouseup', () => { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); });
+            canvas.addEventListener('mouseleave', () => { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); });
+            canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.1, Math.min(cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 10)); redrawAll(); }, { passive: false });
+
+            function setTool(tool) {
+                if (isBanned && tool !== 'none') return;
+                currentTool = tool;
+                document.getElementById('penBtn').classList.remove('active'); document.getElementById('eraserBtn').classList.remove('active');
+                if (tool === 'pen') document.getElementById('penBtn').classList.add('active');
+                else if (tool === 'eraser') document.getElementById('eraserBtn').classList.add('active');
             }
-        }
+            document.getElementById('penBtn').onclick = () => setTool('pen');
+            document.getElementById('eraserBtn').onclick = () => setTool('eraser');
+            document.getElementById('colorPicker').addEventListener('input', (e) => { currentColor = e.target.value; setTool('pen'); });
 
-        window.adminAction = (targetName, type) => {
-            socket.emit('admin_action', { targetName, type, text: "ВНИМАНИЕ ОТ АДМИНА!" });
-        };
-
-        window.renameUser = (targetName) => {
-            const newName = prompt('Введите новый ник для ' + targetName + ':');
-            if (newName && newName.trim() !== '') {
-                socket.emit('admin_action', { targetName, type: 'rename', newName: newName.trim() });
-            }
-        };
-
-        window.triggerAlert = (targetName) => {
-            const text = prompt('Текст тревоги:', 'ВНИМАНИЕ!');
-            if (text !== null) {
-                socket.emit('admin_action', { targetName, type: 'alert', text });
-            }
-        };
-
-        function sendAnnounce() { socket.emit('announce', document.getElementById('announceInput').value); }
-        function clearAll() { if (confirm('Точно очистить холст у ВСЕХ?')) socket.emit('clear_canvas'); }
-
-        // --- СЕРВЕРНЫЕ СОБЫТИЯ ---
-        socket.on('init', (data) => {
-            lines = data.lines;
-            if (data.announcement) { document.getElementById('announcementBanner').innerText = data.announcement; document.getElementById('announcementBanner').style.display = 'block'; }
-            redrawAll();
-        });
-
-        socket.on('draw', (data) => { lines.push(data); drawLine(data); drawMinimap(); });
-        socket.on('canvas_cleared', () => { lines = []; redrawAll(); });
-
-        socket.on('update_users', (users) => {
-            allUsers = users;
-            document.getElementById('onlineCount').innerText = users.length;
-            if (isAdmin) renderAdminUsers();
-            renderPlayersList(); // Обновляем список в меню точек
-        });
-
-        socket.on('announcement', (text) => {
-            const banner = document.getElementById('announcementBanner');
-            banner.innerText = text; banner.style.display = text ? 'block' : 'none';
-        });
-
-        socket.on('you_are_banned', () => { isBanned = true; alert('Вас заблокировали. Вы не можете рисовать.'); setTool('none'); });
-        socket.on('custom_alert', (text) => {
-            const alertScreen = document.getElementById('alertScreen');
-            alertScreen.innerText = text; alertScreen.style.display = 'flex';
-            setTimeout(() => { alertScreen.style.display = 'none'; }, 5000);
-        });
-
-        // --- МИНИ-КАРТА ---
-        function drawMinimap() {
-            mapCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
-            if (lines.length === 0) return;
-
-            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-            lines.forEach(l => {
-                if (l.isEraser) return;
-                minX = Math.min(minX, l.x0, l.x1); maxX = Math.max(maxX, l.x0, l.x1);
-                minZ = Math.min(minZ, l.y0, l.y1); maxZ = Math.max(maxZ, l.y0, l.y1);
+            document.getElementById('tpInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const numbers = document.getElementById('tpInput').value.match(/-?\d+/g);
+                    if (numbers && numbers.length >= 2) { cam.x = parseInt(numbers[0]); cam.z = parseInt(numbers[1]); redrawAll(); document.getElementById('tpInput').value = ''; }
+                    else alert('Введи два числа через пробел!');
+                }
             });
-            if (minX === Infinity) return;
 
-            const padding = 100; minX -= padding; maxX += padding; minZ -= padding; maxZ += padding;
-            const w = minimapCanvas.width; const h = minimapCanvas.height;
-            const scale = Math.min(w / (maxX - minX), h / (maxZ - minZ));
-
-            mapCtx.save();
-            mapCtx.translate(w/2 - ((minX + maxX) / 2) * scale, h/2 - ((minZ + maxZ) / 2) * scale);
-            mapCtx.strokeStyle = 'rgba(118, 75, 162, 0.6)';
-            mapCtx.lineWidth = 1;
-            
-            lines.forEach(l => {
-                if (l.isEraser) return;
-                mapCtx.beginPath(); mapCtx.moveTo(l.x0 * scale, l.y0 * scale); mapCtx.lineTo(l.x1 * scale, l.y1 * scale); mapCtx.stroke();
+            document.getElementById('wpBtn').addEventListener('click', () => document.getElementById('wpMenu').classList.add('open'));
+            function renderWaypoints() {
+                const list = document.getElementById('wpList'); list.innerHTML = '';
+                waypoints.forEach((wp, index) => {
+                    const div = document.createElement('div'); div.className = 'user-item';
+                    div.innerHTML = `<span>${wp.name}</span><div class="user-actions"><button onclick="renameWp(${index})">✏️</button><button onclick="deleteWp(${index})">❌</button></div>`;
+                    div.onclick = (e) => { if(e.target.tagName !== 'BUTTON') { cam.x = wp.x; cam.z = wp.z; redrawAll(); document.getElementById('wpMenu').classList.remove('open'); } };
+                    list.appendChild(div);
+                });
+            }
+            document.getElementById('addWpBtn').addEventListener('click', () => {
+                if (waypoints.length >= 100) return alert('Максимум 100!');
+                const newName = prompt('Название:', (waypoints.length + 1).toString());
+                if (newName) { waypoints.push({ name: newName, x: cam.x, z: cam.z }); localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); }
             });
-            mapCtx.restore();
+            window.renameWp = (i) => { const n = prompt('Новое имя:', waypoints[i].name); if (n) { waypoints[i].name = n; localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); } };
+            window.deleteWp = (i) => { if (confirm('Удалить?')) { waypoints.splice(i, 1); localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); } };
+            renderWaypoints();
+
+            setTool('pen');
         }
-
-        // --- РИСОВАНИЕ ---
-        let isDrawing = false, isPanning = false, lastX = 0, lastY = 0, initialDist = 0, initialAngle = 0, lastTouchX = 0, lastTouchY = 0;
-        canvas.addEventListener('contextmenu', e => e.preventDefault());
-        
-        function screenToWorld(sx, sy) { const cx = canvas.width/2, cy = canvas.height/2; let dx = sx-cx, dy = sy-cy; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation); let rx = dx*cos - dy*sin, ry = dx*sin + dy*cos; return { x: cam.x + (rx/cam.zoom), y: cam.z + (ry/cam.zoom) }; }
-        function applyCameraTransform() { ctx.translate(canvas.width/2, canvas.height/2); ctx.scale(cam.zoom, cam.zoom); ctx.rotate(cam.rotation); ctx.translate(-cam.x, -cam.z); }
-        function drawLine(data) { ctx.save(); applyCameraTransform(); ctx.beginPath(); ctx.moveTo(data.x0, data.y0); ctx.lineTo(data.x1, data.y1); if (data.isEraser) ctx.globalCompositeOperation = 'destination-out'; else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; } ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
-        function redrawAll() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); lines.forEach(line => drawLine(line)); drawMinimap(); }
-
-        canvas.addEventListener('touchstart', (e) => {
-            if (isBanned) return;
-            e.preventDefault();
-            if (e.touches.length === 1) { isDrawing = true; const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY); lastX = world.x; lastY = world.y; }
-            else if (e.touches.length === 2) {
-                isDrawing = false; isPanning = true;
-                initialDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-                initialAngle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
-                lastTouchX = (e.touches[0].clientX + e.touches[1].clientX) / 2; lastTouchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-            }
-        }, { passive: false });
-
-        canvas.addEventListener('touchmove', (e) => {
-            e.preventDefault();
-            if (isDrawing && e.touches.length === 1) {
-                const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
-                let size = currentTool === 'eraser' ? parseInt(document.getElementById('eraserSize').value) : parseInt(document.getElementById('penSize').value);
-                let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
-                lines.push(data); drawLine(data); socket.emit('draw', data); lastX = world.x; lastY = world.y; drawMinimap();
-            } else if (isPanning && e.touches.length === 2) {
-                const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-                const angle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
-                if (initialDist > 0) { cam.zoom = Math.max(0.1, Math.min(cam.zoom * (dist / initialDist), 10)); cam.rotation += (angle - initialAngle); }
-                initialDist = dist; initialAngle = angle;
-                const posX = (e.touches[0].clientX + e.touches[1].clientX) / 2; const posY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                const dx = posX - lastTouchX, dy = posY - lastTouchY; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
-                cam.x -= (dx * cos - dy * sin) / cam.zoom; cam.z -= (dx * sin + dy * cos) / cam.zoom;
-                lastTouchX = posX; lastTouchY = posY; redrawAll();
-            }
-        }, { passive: false });
-
-        canvas.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            if (e.touches.length === 0) { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); }
-            else if (e.touches.length === 1) { isPanning = false; isDrawing = true; const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY); lastX = world.x; lastY = world.y; }
-        }, { passive: false });
-
-        canvas.addEventListener('mousedown', (e) => {
-            if (isBanned) return;
-            if (e.button === 2) { isPanning = true; lastTouchX = e.clientX; lastTouchY = e.clientY; }
-            else if (e.button === 0) { isDrawing = true; const world = screenToWorld(e.clientX, e.clientY); lastX = world.x; lastY = world.y; }
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (isPanning) {
-                const dx = e.clientX - lastTouchX, dy = e.clientY - lastTouchY; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
-                cam.x -= (dx * cos - dy * sin) / cam.zoom; cam.z -= (dx * sin + dy * cos) / cam.zoom;
-                lastTouchX = e.clientX; lastTouchY = e.clientY; redrawAll();
-            } else if (isDrawing) {
-                const world = screenToWorld(e.clientX, e.clientY);
-                let size = currentTool === 'eraser' ? parseInt(document.getElementById('eraserSize').value) : parseInt(document.getElementById('penSize').value);
-                let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
-                lines.push(data); drawLine(data); socket.emit('draw', data); lastX = world.x; lastY = world.y; drawMinimap();
-            }
-        });
-
-        canvas.addEventListener('mouseup', () => { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); });
-        canvas.addEventListener('mouseleave', () => { isDrawing = false; isPanning = false; socket.emit('move', { x: cam.x, z: cam.z }); });
-        canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.1, Math.min(cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 10)); redrawAll(); }, { passive: false });
-
-        // --- ИНТЕРФЕЙС ---
-        function setTool(tool) {
-            if (isBanned && tool !== 'none') return;
-            currentTool = tool;
-            document.getElementById('penBtn').classList.remove('active'); document.getElementById('eraserBtn').classList.remove('active');
-            if (tool === 'pen') document.getElementById('penBtn').classList.add('active');
-            else if (tool === 'eraser') document.getElementById('eraserBtn').classList.add('active');
-        }
-        document.getElementById('penBtn').onclick = () => setTool('pen');
-        document.getElementById('eraserBtn').onclick = () => setTool('eraser');
-        document.getElementById('colorPicker').addEventListener('input', (e) => { currentColor = e.target.value; setTool('pen'); });
-
-        document.getElementById('tpInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                const numbers = document.getElementById('tpInput').value.match(/-?\d+/g);
-                if (numbers && numbers.length >= 2) { cam.x = parseInt(numbers[0]); cam.z = parseInt(numbers[1]); redrawAll(); document.getElementById('tpInput').value = ''; }
-                else alert('Введи два числа через пробел!');
-            }
-        });
-
-        // Точки
-        document.getElementById('wpBtn').addEventListener('click', () => document.getElementById('wpMenu').classList.add('open'));
-        function renderWaypoints() {
-            const list = document.getElementById('wpList'); list.innerHTML = '';
-            waypoints.forEach((wp, index) => {
-                const div = document.createElement('div'); div.className = 'user-item';
-                div.innerHTML = `<span>${wp.name}</span><div class="user-actions"><button onclick="renameWp(${index})">✏️</button><button onclick="deleteWp(${index})">❌</button></div>`;
-                div.onclick = (e) => { if(e.target.tagName !== 'BUTTON') { cam.x = wp.x; cam.z = wp.z; redrawAll(); document.getElementById('wpMenu').classList.remove('open'); } };
-                list.appendChild(div);
-            });
-        }
-        document.getElementById('addWpBtn').addEventListener('click', () => {
-            if (waypoints.length >= 100) return alert('Максимум 100!');
-            const newName = prompt('Название:', (waypoints.length + 1).toString());
-            if (newName) { waypoints.push({ name: newName, x: cam.x, z: cam.z }); localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); }
-        });
-        window.renameWp = (i) => { const n = prompt('Новое имя:', waypoints[i].name); if (n) { waypoints[i].name = n; localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); } };
-        window.deleteWp = (i) => { if (confirm('Удалить?')) { waypoints.splice(i, 1); localStorage.setItem('waypoints', JSON.stringify(waypoints)); renderWaypoints(); } };
-        renderWaypoints();
-
-        setTool('pen');
     </script>
 </body>
 </html>
