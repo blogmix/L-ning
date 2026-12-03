@@ -2,11 +2,6 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <!-- Запрет на кеширование, чтобы телефон сразу видел обновления -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>L-ning | Бесконечное рисование</title>
     <link rel="manifest" href="manifest.json">
@@ -21,56 +16,75 @@
 
         canvas {
             display: block; position: absolute; top: 0; left: 0;
-            cursor: crosshair; touch-action: none; /* Критически важно для телефонов */
+            cursor: crosshair; touch-action: none;
         }
 
+        /* Координаты (3 цифры) */
         .coords-display {
-            position: absolute; top: 20px; left: 20px;
+            position: absolute; top: 15px; left: 15px;
             background: rgba(230, 230, 230, 0.85);
             backdrop-filter: blur(5px);
-            padding: 12px 20px; border-radius: 12px;
-            font-family: monospace; font-size: 20px; font-weight: 800;
-            color: #333; cursor: pointer; transition: all 0.2s;
-            border: 2px solid rgba(180, 180, 180, 0.6); z-index: 10;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            padding: 10px 15px; border-radius: 10px;
+            font-family: monospace; font-size: 18px; font-weight: 800;
+            color: #333; cursor: pointer; border: 2px solid rgba(180, 180, 180, 0.6); z-index: 10;
         }
-        .coords-display:hover { background: rgba(220, 220, 220, 1); transform: scale(1.02); }
 
+        /* Кнопка точек (Правый верх) */
+        .waypoint-btn {
+            position: absolute; top: 15px; right: 15px;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9); border: 2px solid #764ba2;
+            font-size: 22px; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: 0.2s; touch-action: manipulation;
+        }
+        .waypoint-btn:active { transform: scale(0.9); }
+
+        /* Мини-карта (Правый низ) */
+        .minimap-container {
+            position: absolute; bottom: 120px; right: 15px;
+            width: 120px; height: 120px; background: rgba(255,255,255,0.8);
+            border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px;
+            z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        #minimapCanvas { width: 100%; height: 100%; display: block; }
+
+        /* Панель инструментов */
         .toolbar {
-            position: absolute; bottom: 30px; left: 50%;
+            position: absolute; bottom: 15px; left: 50%;
             transform: translateX(-50%);
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
-            padding: 15px 25px; border-radius: 24px;
+            padding: 12px 20px; border-radius: 20px;
             display: flex; gap: 15px; align-items: center;
             box-shadow: 0 10px 30px rgba(0,0,0,0.15);
             z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6);
-            flex-wrap: wrap; justify-content: center; max-width: 95vw;
-            transition: all 0.3s ease;
+            flex-wrap: nowrap; justify-content: center; width: 95vw; max-width: 600px;
+            box-sizing: border-box;
         }
 
         .tool-group {
-            display: flex; align-items: center; gap: 10px;
-            padding-right: 15px; border-right: 1px solid #e0e0e0;
+            display: flex; align-items: center; gap: 8px;
+            padding-right: 10px; border-right: 1px solid #e0e0e0;
         }
         .tool-group:last-child { border-right: none; padding-right: 0; }
 
         .tool-btn {
-            background: none; border: none; font-size: 22px;
-            cursor: pointer; padding: 8px; border-radius: 12px;
-            transition: all 0.2s; display: flex; justify-content: center;
-            align-items: center; width: 40px; height: 40px; color: #555;
+            background: none; border: none; font-size: 20px;
+            cursor: pointer; padding: 10px; border-radius: 12px;
+            transition: 0.1s; display: flex; justify-content: center;
+            align-items: center; width: 44px; height: 44px; color: #555;
+            touch-action: manipulation; /* Убирает задержку нажатия */
         }
-        .tool-btn:hover { background: #f0f0f0; }
-        .tool-btn.active {
-            background: #764ba2; color: white;
-            box-shadow: 0 4px 10px rgba(118, 75, 162, 0.3);
-        }
+        .tool-btn:active { transform: scale(0.9); background: #e0e0e0; }
+        .tool-btn.active { background: #764ba2; color: white; }
 
         .color-picker-wrapper {
             position: relative; width: 40px; height: 40px;
             border-radius: 50%; overflow: hidden; cursor: pointer;
             border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            touch-action: manipulation;
         }
         .color-picker-wrapper input[type="color"] {
             position: absolute; top: -10px; left: -10px;
@@ -79,101 +93,89 @@
 
         .slider-wrapper {
             display: flex; flex-direction: column;
-            align-items: center; font-size: 12px; color: #666; gap: 5px;
+            align-items: center; font-size: 11px; color: #666; gap: 4px;
         }
         input[type="range"] {
-            -webkit-appearance: none; width: 70px; height: 6px;
+            -webkit-appearance: none; width: 60px; height: 6px;
             background: #e0e0e0; border-radius: 3px; outline: none;
+            touch-action: manipulation;
         }
         input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 16px; height: 16px;
+            -webkit-appearance: none; width: 18px; height: 18px;
             background: #764ba2; border-radius: 50%; cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
         }
 
         .teleport-input {
-            width: 160px; padding: 10px; border: 1px solid #ccc;
-            border-radius: 10px; font-family: monospace; text-align: center;
-            font-size: 14px; outline: none; transition: 0.2s;
-        }
-        .teleport-input:focus { border-color: #764ba2; box-shadow: 0 0 0 2px rgba(118, 75, 162, 0.2); }
-
-        .toast {
-            position: absolute; top: 80px; left: 20px;
-            background: #4caf50; color: white; padding: 8px 15px;
-            border-radius: 8px; font-size: 14px; opacity: 0;
-            transition: opacity 0.3s; pointer-events: none; z-index: 20;
-        }
-        .toast.show { opacity: 1; }
-
-        .hint {
-            position: absolute; bottom: 10px; left: 50%;
-            transform: translateX(-50%); color: #888;
-            font-size: 12px; pointer-events: none; text-align: center;
-            background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 10px;
-            white-space: nowrap;
+            width: 80px; padding: 10px; border: 1px solid #ccc;
+            border-radius: 8px; font-family: monospace; text-align: center;
+            font-size: 14px; outline: none; touch-action: manipulation;
         }
 
-        @media (max-width: 768px) {
-            .desktop-only { display: none !important; }
-            .hint { display: none !important; }
+        /* Меню точек */
+        .waypoint-menu {
+            position: absolute; top: 70px; right: 15px;
+            width: 250px; max-height: 400px; overflow-y: auto;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+            border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 20; padding: 15px; display: none; border: 1px solid #ccc;
+        }
+        .waypoint-menu.open { display: block; }
+        .waypoint-menu h3 { margin: 0 0 10px 0; font-size: 16px; color: #333; }
+        
+        .wp-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px; background: #f5f5f5; margin-bottom: 5px; border-radius: 8px;
+            cursor: pointer; font-size: 14px;
+        }
+        .wp-item:active { background: #e0e0e0; }
+        .wp-actions { display: flex; gap: 5px; }
+        .wp-actions button {
+            background: none; border: none; cursor: pointer; font-size: 16px;
+            padding: 4px; touch-action: manipulation;
+        }
+        .add-wp-btn {
+            width: 100%; padding: 10px; background: #764ba2; color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-weight: bold;
+            margin-bottom: 10px; touch-action: manipulation;
+        }
+        .add-wp-btn:active { background: #5a3a7a; }
 
-            .coords-display {
-                top: 10px; left: 10px;
-                padding: 8px 12px; font-size: 16px;
-            }
-
-            .toolbar {
-                bottom: 15px;
-                padding: 8px 12px;
-                gap: 8px;
-                border-radius: 16px;
-                width: 95vw;
-                box-sizing: border-box;
-                justify-content: space-evenly;
-            }
-
-            .tool-group {
-                padding-right: 8px;
-                gap: 5px;
-            }
-
-            .tool-btn {
-                width: 34px; height: 34px;
-                font-size: 18px; padding: 4px;
-            }
-
-            .color-picker-wrapper {
-                width: 30px; height: 30px;
-                border-width: 2px;
-            }
-            .color-picker-wrapper input[type="color"] {
-                width: 50px; height: 50px; top: -10px; left: -10px;
-            }
-
-            .slider-wrapper { font-size: 10px; gap: 2px; }
-            input[type="range"] { width: 45px; height: 4px; }
-            input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; }
-
-            .teleport-input {
-                width: 100px; padding: 6px; font-size: 12px;
-            }
+        /* Настройка для телефонов */
+        @media (max-width: 500px) {
+            .toolbar { padding: 8px 10px; gap: 8px; bottom: 10px; }
+            .tool-group { padding-right: 6px; gap: 4px; }
+            .tool-btn { width: 38px; height: 38px; font-size: 18px; padding: 6px; }
+            .color-picker-wrapper { width: 32px; height: 32px; }
+            input[type="range"] { width: 45px; }
+            .teleport-input { width: 60px; font-size: 12px; padding: 8px; }
+            .minimap-container { width: 90px; height: 90px; bottom: 110px; }
         }
     </style>
 </head>
 <body>
 
-    <div class="coords-display" id="coordsDisplay" title="Нажмите, чтобы скопировать">
-        X: 00000 | Z: 00000
+    <div class="coords-display" id="coordsDisplay" title="Скопировать">
+        X: 000 | Z: 000
     </div>
-    <div class="toast" id="toast">Скопировано!</div>
+
+    <div class="waypoint-btn" id="wpBtn" title="Точки">📍</div>
+    
+    <div class="waypoint-menu" id="wpMenu">
+        <h3>Мои точки (макс. 100)</h3>
+        <button class="add-wp-btn" id="addWpBtn">+ Сохранить это место</button>
+        <div id="wpList"></div>
+    </div>
+
+    <div class="minimap-container" id="minimapContainer">
+        <canvas id="minimapCanvas"></canvas>
+    </div>
 
     <canvas id="drawingCanvas"></canvas>
 
     <div class="toolbar">
         <div class="tool-group">
-            <button class="tool-btn active" id="penBtn" title="Кисть">✏️</button>
-            <button class="tool-btn" id="eraserBtn" title="Ластик">🧽</button>
+            <button class="tool-btn active" id="penBtn">✏️</button>
+            <button class="tool-btn" id="eraserBtn">🧽</button>
         </div>
 
         <div class="tool-group">
@@ -190,23 +192,19 @@
             </div>
         </div>
 
-        <div class="tool-group desktop-only">
-            <button class="tool-btn" id="rotLeft" title="Повернуть влево">🔄</button>
-            <button class="tool-btn" id="rotRight" title="Повернуть вправо">🔁</button>
-        </div>
-
         <div class="tool-group">
-            <input type="text" id="tpInput" class="teleport-input" placeholder="X: 00000 | Z: 00000">
+            <input type="text" id="tpInput" class="teleport-input" placeholder="X Z">
         </div>
     </div>
-
-    <div class="hint">ПК: ПКМ — двигать, Колесико — зум. Телефон: 1 палец — рисовать, 2 пальца — двигать/зум.</div>
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const mapCtx = minimapCanvas.getContext('2d');
         
+        // UI
         const colorPicker = document.getElementById('colorPicker');
         const penSizeSlider = document.getElementById('penSize');
         const eraserSizeSlider = document.getElementById('eraserSize');
@@ -214,38 +212,39 @@
         const eraserBtn = document.getElementById('eraserBtn');
         const coordsDisplay = document.getElementById('coordsDisplay');
         const tpInput = document.getElementById('tpInput');
-        const toast = document.getElementById('toast');
+        
+        const wpBtn = document.getElementById('wpBtn');
+        const wpMenu = document.getElementById('wpMenu');
+        const addWpBtn = document.getElementById('addWpBtn');
+        const wpList = document.getElementById('wpList');
 
         let currentTool = 'pen'; 
         let currentColor = colorPicker.value;
 
-        // Защита от битых данных в памяти телефона
-        function getSafeFloat(key, defaultVal) {
-            let val = parseFloat(localStorage.getItem(key));
-            return (Number.isFinite(val) && val !== 0) ? val : defaultVal;
-        }
-
         let cam = {
-            x: getSafeFloat('camX', 0),
-            z: getSafeFloat('camZ', 0),
-            zoom: getSafeFloat('camZoom', 1),
-            rotation: getSafeFloat('camRot', 0)
+            x: parseFloat(localStorage.getItem('camX')) || 0,
+            z: parseFloat(localStorage.getItem('camZ')) || 0,
+            zoom: parseFloat(localStorage.getItem('camZoom')) || 1,
+            rotation: parseFloat(localStorage.getItem('camRot')) || 0
         };
 
         let lines = []; 
+        let waypoints = JSON.parse(localStorage.getItem('waypoints')) || [];
 
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
+            minimapCanvas.width = 120; minimapCanvas.height = 120; // Внутреннее разрешение
             redrawAll();
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
+        // 3 цифры
         function formatCoord(val) {
             let str = Math.round(val).toString();
-            if (str.startsWith('-')) return '-' + str.substring(1).padStart(4, '0');
-            return str.padStart(5, '0');
+            if (str.startsWith('-')) return '-' + str.substring(1).padStart(2, '0');
+            return str.padStart(3, '0');
         }
 
         function updateCoordsUI() {
@@ -266,16 +265,11 @@
             const cy = canvas.height / 2;
             let dx = sx - cx;
             let dy = sy - cy;
-            
             const cos = Math.cos(-cam.rotation);
             const sin = Math.sin(-cam.rotation);
             let rx = dx * cos - dy * sin;
             let ry = dx * sin + dy * cos;
-            
-            rx /= cam.zoom;
-            ry /= cam.zoom;
-            
-            return { x: cam.x + rx, y: cam.z + ry };
+            return { x: cam.x + (rx / cam.zoom), y: cam.z + (ry / cam.zoom) };
         }
 
         function applyCameraTransform() {
@@ -285,177 +279,130 @@
             ctx.translate(-cam.x, -cam.z);
         }
 
-        // --- УПРАВЛЕНИЕ СОСТОЯНИЕМ ---
-        let isDrawing = false;
-        let isPanning = false;
-        let lastScreenX = 0, lastScreenY = 0;
-        let initialDist = 0, initialAngle = 0;
+        // --- РИСОВАНИЕ И КАМЕРА ---
+        let isDrawing = false, isPanning = false;
+        let lastX = 0, lastY = 0;
+        let initialDist = 0, initialAngle = 0, lastTouchX = 0, lastTouchY = 0;
 
         const socket = io('https://l-ning.onrender.com');
+
+        // Сервер прислал историю
+        socket.on('init', (historyLines) => {
+            lines = historyLines;
+            redrawAll();
+        });
+
+        socket.on('draw', (data) => {
+            lines.push(data);
+            drawLine(data);
+            drawMinimap();
+        });
+
         canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-        // --- ТЕЛЕФОН (TOUCH) ---
+        // ТЕЛЕФОН
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            const touches = e.touches;
-
-            if (touches.length === 1) {
-                // Один палец - рисование
+            if (e.touches.length === 1) {
                 isDrawing = true;
-                isPanning = false;
-                const world = screenToWorld(touches[0].clientX, touches[0].clientY);
-                lastScreenX = world.x;
-                lastScreenY = world.y;
-            } else if (touches.length === 2) {
-                // Два пальца - движение и зум
-                isDrawing = false;
-                isPanning = true;
-                initialDist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-                initialAngle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
-                lastScreenX = (touches[0].clientX + touches[1].clientX) / 2;
-                lastScreenY = (touches[0].clientY + touches[1].clientY) / 2;
+                const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+                lastX = world.x; lastY = world.y;
+            } else if (e.touches.length === 2) {
+                isDrawing = false; isPanning = true;
+                initialDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                initialAngle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
+                lastTouchX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                lastTouchY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
             }
         }, { passive: false });
 
         canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
-            const touches = e.touches;
-
-            if (isDrawing && touches.length === 1) {
-                const world = screenToWorld(touches[0].clientX, touches[0].clientY);
+            if (isDrawing && e.touches.length === 1) {
+                const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
                 let size = currentTool === 'eraser' ? parseInt(eraserSizeSlider.value) : parseInt(penSizeSlider.value);
-                let isEraser = currentTool === 'eraser';
-                let color = isEraser ? null : currentColor;
-
-                const lineData = {
-                    x0: lastScreenX, y0: lastScreenY,
-                    x1: world.x, y1: world.y,
-                    color: color, size: size, isEraser: isEraser
-                };
-
-                lines.push(lineData);
-                drawLine(lineData);
-                socket.emit('draw', lineData);
-
-                lastScreenX = world.x;
-                lastScreenY = world.y;
-            } else if (isPanning && touches.length === 2) {
-                const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-                const angle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
-                
+                let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
+                lines.push(data);
+                drawLine(data);
+                socket.emit('draw', data);
+                lastX = world.x; lastY = world.y;
+                drawMinimap();
+            } else if (isPanning && e.touches.length === 2) {
+                const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                const angle = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX);
                 if (initialDist > 0) {
                     cam.zoom = Math.max(0.1, Math.min(cam.zoom * (dist / initialDist), 10));
                     cam.rotation += (angle - initialAngle);
-                    saveCamera();
-                    redrawAll();
                 }
-                initialDist = dist;
-                initialAngle = angle;
-
-                const pos = { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 };
-                const dx = pos.x - lastScreenX;
-                const dy = pos.y - lastScreenY;
-                const cos = Math.cos(-cam.rotation);
-                const sin = Math.sin(-cam.rotation);
+                initialDist = dist; initialAngle = angle;
+                
+                const posX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const posY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                const dx = posX - lastTouchX, dy = posY - lastTouchY;
+                const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
                 cam.x -= (dx * cos - dy * sin) / cam.zoom;
                 cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                lastTouchX = posX; lastTouchY = posY;
                 
-                lastScreenX = pos.x;
-                lastScreenY = pos.y;
-                saveCamera();
-                redrawAll();
+                saveCamera(); redrawAll();
             }
         }, { passive: false });
 
         canvas.addEventListener('touchend', (e) => {
             e.preventDefault();
-            if (e.touches.length === 0) {
-                isDrawing = false;
-                isPanning = false;
-            } else if (e.touches.length === 1) {
-                // Если подняли один палец из двух, переключаемся на рисование
-                isPanning = false;
-                isDrawing = true;
+            if (e.touches.length === 0) { isDrawing = false; isPanning = false; }
+            else if (e.touches.length === 1) {
+                isPanning = false; isDrawing = true;
                 const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
-                lastScreenX = world.x;
-                lastScreenY = world.y;
+                lastX = world.x; lastY = world.y;
             }
         }, { passive: false });
 
-        // --- ПК (MOUSE) ---
+        // ПК
         canvas.addEventListener('mousedown', (e) => {
-            if (e.button === 2) { // ПКМ
-                isPanning = true;
-                lastScreenX = e.clientX;
-                lastScreenY = e.clientY;
-            } else if (e.button === 0) { // ЛКМ
+            if (e.button === 2) { isPanning = true; lastTouchX = e.clientX; lastTouchY = e.clientY; }
+            else if (e.button === 0) {
                 isDrawing = true;
                 const world = screenToWorld(e.clientX, e.clientY);
-                lastScreenX = world.x;
-                lastScreenY = world.y;
+                lastX = world.x; lastY = world.y;
             }
         });
 
         canvas.addEventListener('mousemove', (e) => {
             if (isPanning) {
-                const dx = e.clientX - lastScreenX;
-                const dy = e.clientY - lastScreenY;
-                const cos = Math.cos(-cam.rotation);
-                const sin = Math.sin(-cam.rotation);
+                const dx = e.clientX - lastTouchX, dy = e.clientY - lastTouchY;
+                const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation);
                 cam.x -= (dx * cos - dy * sin) / cam.zoom;
                 cam.z -= (dx * sin + dy * cos) / cam.zoom;
-                lastScreenX = e.clientX;
-                lastScreenY = e.clientY;
-                saveCamera();
-                redrawAll();
+                lastTouchX = e.clientX; lastTouchY = e.clientY;
+                saveCamera(); redrawAll();
             } else if (isDrawing) {
                 const world = screenToWorld(e.clientX, e.clientY);
                 let size = currentTool === 'eraser' ? parseInt(eraserSizeSlider.value) : parseInt(penSizeSlider.value);
-                let isEraser = currentTool === 'eraser';
-                let color = isEraser ? null : currentColor;
-
-                const lineData = {
-                    x0: lastScreenX, y0: lastScreenY,
-                    x1: world.x, y1: world.y,
-                    color: color, size: size, isEraser: isEraser
-                };
-                lines.push(lineData);
-                drawLine(lineData);
-                socket.emit('draw', lineData);
-
-                lastScreenX = world.x;
-                lastScreenY = world.y;
+                let data = { x0: lastX, y0: lastY, x1: world.x, y1: world.y, color: currentTool === 'eraser' ? null : currentColor, size: size, isEraser: currentTool === 'eraser' };
+                lines.push(data);
+                drawLine(data);
+                socket.emit('draw', data);
+                lastX = world.x; lastY = world.y;
+                drawMinimap();
             }
         });
 
         canvas.addEventListener('mouseup', () => { isDrawing = false; isPanning = false; });
         canvas.addEventListener('mouseleave', () => { isDrawing = false; isPanning = false; });
-
         canvas.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-            cam.zoom = Math.max(0.1, Math.min(cam.zoom * zoomFactor, 10));
-            saveCamera();
-            redrawAll();
+            cam.zoom = Math.max(0.1, Math.min(cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 10));
+            saveCamera(); redrawAll();
         }, { passive: false });
 
-        socket.on('draw', (data) => {
-            lines.push(data);
-            drawLine(data);
-        });
-
+        // Отрисовка
         function drawLine(data) {
-            ctx.save();
-            applyCameraTransform();
-            ctx.beginPath();
-            ctx.moveTo(data.x0, data.y0);
-            ctx.lineTo(data.x1, data.y1);
+            ctx.save(); applyCameraTransform();
+            ctx.beginPath(); ctx.moveTo(data.x0, data.y0); ctx.lineTo(data.x1, data.y1);
             if (data.isEraser) ctx.globalCompositeOperation = 'destination-out';
             else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; }
-            ctx.lineWidth = data.size;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.stroke();
+            ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
             ctx.restore();
         }
 
@@ -463,43 +410,143 @@
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             lines.forEach(line => drawLine(line));
+            drawMinimap();
         }
 
-        function setTool(tool) {
-            currentTool = tool;
-            penBtn.classList.remove('active');
-            eraserBtn.classList.remove('active');
-            if (tool === 'pen') { penBtn.classList.add('active'); canvas.style.cursor = 'crosshair'; }
-            else if (tool === 'eraser') { eraserBtn.classList.add('active'); canvas.style.cursor = 'cell'; }
-        }
+        // --- МИНИ-КАРТА ---
+        function drawMinimap() {
+            mapCtx.clearRect(0, 0, 120, 120);
+            if (lines.length === 0) return;
 
-        penBtn.onclick = () => setTool('pen');
-        eraserBtn.onclick = () => setTool('eraser');
-        colorPicker.addEventListener('input', (e) => { currentColor = e.target.value; setTool('pen'); });
-
-        coordsDisplay.addEventListener('click', () => {
-            const textToCopy = `X: ${formatCoord(cam.x)} | Z: ${formatCoord(cam.z)}`;
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                toast.classList.add('show');
-                setTimeout(() => toast.classList.remove('show'), 2000);
+            // Находим границы всех линий
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            lines.forEach(l => {
+                minX = Math.min(minX, l.x0, l.x1); maxX = Math.max(maxX, l.x0, l.x1);
+                minZ = Math.min(minZ, l.y0, l.y1); maxZ = Math.max(maxZ, l.y0, l.y1);
             });
+            // Добавляем отступ
+            const padding = 50;
+            minX -= padding; maxX += padding; minZ -= padding; maxZ += padding;
+
+            const scaleX = 120 / (maxX - minX);
+            const scaleZ = 120 / (maxZ - minZ);
+            const scale = Math.min(scaleX, scaleZ);
+
+            mapCtx.save();
+            mapCtx.translate(60 - ((minX + maxX) / 2) * scale, 60 - ((minZ + maxZ) / 2) * scale);
+            
+            // Рисуем линии
+            mapCtx.strokeStyle = 'rgba(118, 75, 162, 0.5)';
+            mapCtx.lineWidth = 1;
+            lines.forEach(l => {
+                mapCtx.beginPath(); mapCtx.moveTo(l.x0 * scale, l.y0 * scale); mapCtx.lineTo(l.x1 * scale, l.y1 * scale); mapCtx.stroke();
+            });
+
+            // Рисуем рамку текущего экрана (упрощенно)
+            mapCtx.strokeStyle = 'red';
+            mapCtx.lineWidth = 2;
+            mapCtx.strokeRect((cam.x - 300/cam.zoom) * scale, (cam.z - 300/cam.zoom) * scale, (600/cam.zoom) * scale, (600/cam.zoom) * scale);
+            
+            mapCtx.restore();
+        }
+
+        // Клик по мини-карте для перемещения
+        minimapCanvas.addEventListener('click', (e) => {
+            const rect = minimapCanvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            
+            // Приблизительный перевод клика обратно в мировые координаты
+            // (Для простоты делаем телепорт в центр карты)
+            cam.x = (clickX - 60) * 10; 
+            cam.z = (clickY - 60) * 10;
+            saveCamera(); redrawAll();
         });
 
+        // --- ТОЧКИ (ЗАКЛАДКИ) ---
+        wpBtn.addEventListener('click', () => wpMenu.classList.toggle('open'));
+
+        function renderWaypoints() {
+            wpList.innerHTML = '';
+            waypoints.forEach((wp, index) => {
+                const div = document.createElement('div');
+                div.className = 'wp-item';
+                div.innerHTML = `
+                    <span>${wp.name} (${formatCoord(wp.x)}, ${formatCoord(wp.z)})</span>
+                    <div class="wp-actions">
+                        <button onclick="renameWp(${index})">✏️</button>
+                        <button onclick="deleteWp(${index})">❌</button>
+                    </div>
+                `;
+                div.onclick = (e) => {
+                    if(e.target.tagName !== 'BUTTON') {
+                        cam.x = wp.x; cam.z = wp.z;
+                        saveCamera(); redrawAll();
+                        wpMenu.classList.remove('open');
+                    }
+                };
+                wpList.appendChild(div);
+            });
+        }
+
+        addWpBtn.addEventListener('click', () => {
+            if (waypoints.length >= 100) return alert('Максимум 100 точек!');
+            const newName = prompt('Название точки:', (waypoints.length + 1).toString());
+            if (newName) {
+                waypoints.push({ name: newName, x: cam.x, z: cam.z });
+                localStorage.setItem('waypoints', JSON.stringify(waypoints));
+                renderWaypoints();
+            }
+        });
+
+        window.renameWp = (index) => {
+            const newName = prompt('Новое название:', waypoints[index].name);
+            if (newName) {
+                waypoints[index].name = newName;
+                localStorage.setItem('waypoints', JSON.stringify(waypoints));
+                renderWaypoints();
+            }
+        };
+
+        window.deleteWp = (index) => {
+            if (confirm('Удалить точку?')) {
+                waypoints.splice(index, 1);
+                localStorage.setItem('waypoints', JSON.stringify(waypoints));
+                renderWaypoints();
+            }
+        };
+
+        renderWaypoints();
+
+        // --- ОСТАЛЬНОЕ ---
+        coordsDisplay.addEventListener('click', () => {
+            navigator.clipboard.writeText(`X: ${formatCoord(cam.x)} | Z: ${formatCoord(cam.z)}`);
+            coordsDisplay.style.background = '#a5d6a7';
+            setTimeout(() => coordsDisplay.style.background = '', 300);
+        });
+
+        // Телепорт (только цифры через пробел)
         tpInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 const numbers = tpInput.value.match(/-?\d+/g); 
                 if (numbers && numbers.length >= 2) {
                     cam.x = parseInt(numbers[0]);
                     cam.z = parseInt(numbers[1]);
-                    saveCamera();
-                    redrawAll();
+                    saveCamera(); redrawAll();
                     tpInput.value = '';
-                } else alert('Вставь координаты, например: X: 00150 | Z: -00020');
+                } else alert('Введи два числа через пробел, например: 150 -20');
             }
         });
 
-        document.getElementById('rotLeft').onclick = () => { cam.rotation -= Math.PI / 12; saveCamera(); redrawAll(); };
-        document.getElementById('rotRight').onclick = () => { cam.rotation += Math.PI / 12; saveCamera(); redrawAll(); };
+        function setTool(tool) {
+            currentTool = tool;
+            penBtn.classList.remove('active'); eraserBtn.classList.remove('active');
+            if (tool === 'pen') penBtn.classList.add('active');
+            else eraserBtn.classList.add('active');
+        }
+        penBtn.onclick = () => setTool('pen');
+        eraserBtn.onclick = () => setTool('eraser');
+        colorPicker.addEventListener('input', (e) => { currentColor = e.target.value; setTool('pen'); });
 
         setTool('pen');
     </script>
