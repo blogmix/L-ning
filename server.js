@@ -19,6 +19,10 @@ io.on('connection', (socket) => {
     socket.on('join', (name) => {
         if (users[socket.id]) {
             users[socket.id].name = name;
+            // Если зашел автор, даем админку
+            if (name === 'BlogMix67') {
+                users[socket.id].isAdmin = true;
+            }
             io.emit('update_users', Object.values(users));
         }
     });
