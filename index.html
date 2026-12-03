@@ -10,108 +10,139 @@
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Nunito', sans-serif; background-color: #ffffff; user-select: none; }
         canvas { display: block; position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; }
 
-        .coords-display { position: absolute; top: 15px; left: 15px; background: rgba(230, 230, 230, 0.85); backdrop-filter: blur(5px); padding: 10px 15px; border-radius: 10px; font-family: monospace; font-size: 18px; font-weight: 800; color: #333; cursor: pointer; border: 2px solid rgba(180, 180, 180, 0.6); z-index: 10; }
+        /* Координаты (слева сверху) */
+        .coords-display { position: absolute; top: 10px; left: 10px; background: rgba(230, 230, 230, 0.85); backdrop-filter: blur(5px); padding: 5px 10px; border-radius: 8px; font-family: monospace; font-size: 12px; font-weight: 800; color: #333; cursor: pointer; border: 1px solid rgba(180, 180, 180, 0.6); z-index: 10; }
         
-        .top-right { position: absolute; top: 15px; right: 15px; display: flex; align-items: center; gap: 10px; z-index: 10; }
-        .online-counter { background: rgba(255,255,255,0.9); padding: 8px 12px; border-radius: 20px; font-weight: bold; font-size: 14px; color: #764ba2; border: 2px solid #ccc; }
-        .waypoint-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); border: 2px solid #764ba2; font-size: 22px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); touch-action: manipulation; }
+        /* Онлайн (слева под координатами) */
+        .online-counter { position: absolute; top: 40px; left: 10px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; color: #333; border: 1px solid #ccc; z-index: 10; }
+        .online-dot { width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; box-shadow: 0 0 5px #2ecc71; }
+
+        /* Верхний правый угол */
+        .top-right { position: absolute; top: 15px; right: 15px; z-index: 10; }
+        .waypoint-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); border: 2px solid #764ba2; font-size: 20px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1); touch-action: manipulation; }
         .waypoint-btn:active { transform: scale(0.9); }
 
-        .announcement-banner { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(255, 235, 59, 0.9); padding: 10px 20px; border-radius: 12px; font-weight: bold; font-size: 18px; color: #333; z-index: 11; display: none; border: 2px solid #fbc02d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-width: 90vw; }
+        /* НЕВИДИМАЯ КНОПКА АДМИНА */
+        .secret-btn { position: absolute; top: 65px; right: 15px; width: 40px; height: 40px; z-index: 20; opacity: 0; cursor: pointer; }
 
-        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 120px; height: 120px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: all 0.3s ease; }
+        /* Объявление */
+        .announcement-banner { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(255, 235, 59, 0.95); padding: 8px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; color: #333; z-index: 11; display: none; border: 2px solid #fbc02d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-width: 80vw; }
+
+        /* Мини-карта */
+        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 100px; height: 100px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: all 0.3s ease; }
+        
+        /* Развернутая мини-карта */
         .minimap-container.expanded { top: 0; left: 0; width: 100vw; height: 100vh; border-radius: 0; z-index: 50; background: #fff; }
+        
         #minimapCanvas { width: 100%; height: 100%; display: block; }
 
-        .toolbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 12px 20px; border-radius: 20px; display: flex; gap: 15px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6); width: 95vw; max-width: 600px; box-sizing: border-box; }
-        .tool-group { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-right: 1px solid #e0e0e0; }
+        /* Кнопка выхода из мини-карты */
+        .minimap-close {
+            position: absolute; top: 15px; right: 15px;
+            width: 44px; height: 44px; background: rgba(231, 76, 60, 0.95);
+            color: white; border-radius: 50%; display: none;
+            justify-content: center; align-items: center;
+            font-size: 20px; font-weight: bold; cursor: pointer; z-index: 60;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 2px solid white;
+        }
+        .minimap-close:active { transform: scale(0.9); }
+        .minimap-container.expanded .minimap-close { display: flex; }
+
+        /* Панель инструментов */
+        .toolbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 10px 15px; border-radius: 20px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6); width: 95vw; max-width: 500px; box-sizing: border-box; }
+        .tool-group { display: flex; align-items: center; gap: 6px; padding-right: 10px; border-right: 1px solid #e0e0e0; }
         .tool-group:last-child { border-right: none; padding-right: 0; }
-        .tool-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 10px; border-radius: 12px; transition: 0.1s; display: flex; justify-content: center; align-items: center; width: 44px; height: 44px; color: #555; touch-action: manipulation; }
+        .tool-btn { background: none; border: none; font-size: 18px; cursor: pointer; padding: 8px; border-radius: 10px; transition: 0.1s; display: flex; justify-content: center; align-items: center; width: 38px; height: 38px; color: #555; touch-action: manipulation; }
         .tool-btn:active { transform: scale(0.9); background: #e0e0e0; }
         .tool-btn.active { background: #764ba2; color: white; }
-        .color-picker-wrapper { position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; cursor: pointer; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .color-picker-wrapper input[type="color"] { position: absolute; top: -10px; left: -10px; width: 60px; height: 60px; cursor: pointer; border: none; padding: 0; }
-        .slider-wrapper { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #666; gap: 4px; }
-        input[type="range"] { -webkit-appearance: none; width: 60px; height: 6px; background: #e0e0e0; border-radius: 3px; outline: none; touch-action: manipulation; }
-        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: #764ba2; border-radius: 50%; cursor: pointer; }
-        .teleport-input { width: 80px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-family: monospace; text-align: center; font-size: 14px; outline: none; touch-action: manipulation; }
+        .color-picker-wrapper { position: relative; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .color-picker-wrapper input[type="color"] { position: absolute; top: -10px; left: -10px; width: 52px; height: 52px; cursor: pointer; border: none; padding: 0; }
+        .slider-wrapper { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #666; gap: 2px; }
+        input[type="range"] { -webkit-appearance: none; width: 50px; height: 4px; background: #e0e0e0; border-radius: 2px; outline: none; touch-action: manipulation; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #764ba2; border-radius: 50%; cursor: pointer; }
+        .teleport-input { width: 60px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-family: monospace; text-align: center; font-size: 12px; outline: none; touch-action: manipulation; }
 
-        .secret-btn { position: absolute; top: 70px; right: 15px; width: 44px; height: 44px; z-index: 15; opacity: 0; cursor: pointer; }
-
+        /* Модалки */
         .modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); z-index: 100; display: none; width: 90vw; max-width: 400px; box-sizing: border-box; }
         .modal.open { display: block; }
-        .modal h2 { margin-top: 0; text-align: center; color: #764ba2; }
-        .modal input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
-        .modal button { width: 100%; padding: 12px; background: #764ba2; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .modal h2 { margin-top: 0; text-align: center; color: #764ba2; font-size: 20px; }
+        .modal input[type="text"] { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        .modal button { width: 100%; padding: 10px; background: #764ba2; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 5px; }
         .modal button:active { background: #5a3a7a; }
-        
+
+        /* Админ-панель */
         .admin-panel { max-height: 80vh; overflow-y: auto; }
-        .user-item { display: flex; flex-direction: column; background: #f5f5f5; padding: 10px; border-radius: 8px; margin-bottom: 8px; gap: 5px; }
-        .user-item span { font-weight: bold; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .admin-header h2 { margin: 0; }
+        .close-btn { background: #e74c3c !important; width: 30px !important; height: 30px !important; padding: 0 !important; border-radius: 50% !important; display: flex; justify-content: center; align-items: center; }
+        .user-item { display: flex; flex-direction: column; background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 8px; gap: 8px; border: 1px solid #eee; }
+        .user-item span { font-weight: bold; font-size: 14px; }
         .user-actions { display: flex; gap: 5px; flex-wrap: wrap; }
-        .user-actions button { flex: 1; padding: 8px; font-size: 12px; background: #e0e0e0; color: #333; margin-top: 0; }
+        .user-actions button { flex: 1; padding: 8px; font-size: 11px; background: #e0e0e0; color: #333; margin-top: 0; border-radius: 6px; }
         .user-actions button.danger { background: #e74c3c; color: white; }
         .user-actions button.success { background: #2ecc71; color: white; }
+        .user-actions button.warning { background: #f39c12; color: white; }
 
-        .alert-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 0, 0, 0.8); z-index: 200; display: none; justify-content: center; align-items: center; color: white; font-size: 30px; font-weight: bold; text-align: center; padding: 20px; box-sizing: border-box; animation: flash 0.5s infinite alternate; }
-        @keyframes flash { from { background: rgba(255, 0, 0, 0.8); } to { background: rgba(150, 0, 0, 0.9); } }
-
-        @media (max-width: 500px) {
-            .toolbar { padding: 8px 10px; gap: 8px; bottom: 10px; }
-            .tool-group { padding-right: 6px; gap: 4px; }
-            .tool-btn { width: 38px; height: 38px; font-size: 18px; padding: 6px; }
-            .color-picker-wrapper { width: 32px; height: 32px; }
-            input[type="range"] { width: 45px; }
-            .teleport-input { width: 60px; font-size: 12px; padding: 8px; }
-            .minimap-container { width: 90px; height: 90px; bottom: 90px; }
-            .announcement-banner { font-size: 14px; top: 60px; }
-        }
+        /* Красный экран */
+        .alert-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 0, 0, 0.85); z-index: 200; display: none; justify-content: center; align-items: center; color: white; font-size: 24px; font-weight: bold; text-align: center; padding: 20px; box-sizing: border-box; animation: flash 0.5s infinite alternate; }
+        @keyframes flash { from { background: rgba(255, 0, 0, 0.85); } to { background: rgba(150, 0, 0, 0.95); } }
     </style>
 </head>
 <body>
 
+    <!-- Ввод имени -->
     <div class="modal open" id="nameModal">
         <h2>Вход в L-ning</h2>
         <input type="text" id="playerName" placeholder="Введи своё имя" maxlength="15">
         <button onclick="joinGame()">Войти</button>
     </div>
 
-    <div class="secret-btn" id="secretBtn"></div>
     <div class="alert-screen" id="alertScreen"></div>
 
+    <!-- Координаты и Онлайн -->
     <div class="coords-display" id="coordsDisplay">X: 000 | Z: 000</div>
-    
-    <div class="top-right">
-        <div class="online-counter" id="onlineCounter">Онлайн: 1</div>
-        <div class="waypoint-btn" id="wpBtn">📍</div>
-    </div>
+    <div class="online-counter"><div class="online-dot"></div><span id="onlineCount">1</span></div>
 
     <div class="announcement-banner" id="announcementBanner"></div>
 
-    <div class="waypoint-menu modal" id="wpMenu" style="top: 80px; right: 15px; left: auto; transform: none;">
-        <h2>Мои точки</h2>
-        <button id="addWpBtn" style="background:#2ecc71;">+ Сохранить место</button>
-        <div id="wpList" style="margin-top:10px;"></div>
-        <button onclick="document.getElementById('wpMenu').classList.remove('open')" style="background:#ccc; color:#333; margin-top:10px;">Закрыть</button>
+    <!-- Точки и Секретная кнопка -->
+    <div class="top-right">
+        <div class="waypoint-btn" id="wpBtn">📍</div>
+    </div>
+    <div class="secret-btn" id="secretBtn" title="Секретная кнопка"></div>
+
+    <!-- Меню точек -->
+    <div class="modal" id="wpMenu" style="top: 80px; right: 15px; left: auto; transform: none; width: 250px;">
+        <h2 style="font-size: 16px;">Мои точки</h2>
+        <button id="addWpBtn" style="background:#2ecc71; font-size: 12px; padding: 8px;">+ Сохранить место</button>
+        <div id="wpList" style="margin-top:10px; max-height: 40vh; overflow-y: auto;"></div>
+        <button onclick="document.getElementById('wpMenu').classList.remove('open')" style="background:#ccc; color:#333; margin-top:10px; font-size: 12px;">Закрыть</button>
     </div>
 
+    <!-- Админ-панель -->
     <div class="modal admin-panel" id="adminPanel">
-        <h2>Админ-панель</h2>
+        <div class="admin-header">
+            <h2>Админ-панель</h2>
+            <button class="close-btn" onclick="document.getElementById('adminPanel').classList.remove('open')">✖</button>
+        </div>
+        
         <input type="text" id="announceInput" placeholder="Текст объявления для всех">
         <button onclick="sendAnnounce()" style="background:#f39c12; margin-bottom: 15px;">Сделать объявление</button>
         <button onclick="clearAll()" style="background:#e74c3c; margin-bottom: 15px;">ОЧИСТИТЬ ХОЛСТ У ВСЕХ</button>
         
-        <h3>Игроки:</h3>
+        <h3 style="font-size: 16px; margin-bottom: 10px;">Игроки онлайн:</h3>
         <div id="usersList"></div>
-        <button onclick="document.getElementById('adminPanel').classList.remove('open')" style="background:#ccc; color:#333; margin-top:15px;">Закрыть</button>
     </div>
 
+    <!-- Мини-карта -->
     <div class="minimap-container" id="minimapContainer">
+        <div class="minimap-close" id="minimapClose">✖</div>
         <canvas id="minimapCanvas"></canvas>
     </div>
 
     <canvas id="drawingCanvas"></canvas>
 
+    <!-- Панель инструментов -->
     <div class="toolbar">
         <div class="tool-group">
             <button class="tool-btn active" id="penBtn">✏️</button>
@@ -134,19 +165,38 @@
         const minimapCanvas = document.getElementById('minimapCanvas');
         const mapCtx = minimapCanvas.getContext('2d');
         const minimapContainer = document.getElementById('minimapContainer');
+        const minimapClose = document.getElementById('minimapClose');
 
         const socket = io('https://l-ning.onrender.com');
 
-        let myName = ""; let isAdmin = false; let isBanned = false; let hasSecretCode = false; let allUsers = [];
+        let myName = ""; let isAdmin = false; let isBanned = false; let allUsers = [];
         let currentTool = 'pen'; let currentColor = '#000000'; let lines = [];
         let waypoints = JSON.parse(localStorage.getItem('waypoints')) || [];
         let cam = { x: 0, z: 0, zoom: 1, rotation: 0 };
 
-        window.onload = () => { resizeCanvas(); document.getElementById('playerName').focus(); };
+        // Загрузка сохраненного имени
+        window.onload = () => { 
+            resizeCanvas(); 
+            const savedName = localStorage.getItem('playerName');
+            if (savedName) {
+                myName = savedName;
+                document.getElementById('nameModal').classList.remove('open');
+                socket.emit('join', myName);
+                if (myName === 'BlogMix67') isAdmin = true;
+            } else {
+                document.getElementById('playerName').focus();
+            }
+        };
 
         function joinGame() {
             const name = document.getElementById('playerName').value.trim();
-            if (name) { myName = name; document.getElementById('nameModal').classList.remove('open'); socket.emit('join', myName); }
+            if (name) { 
+                myName = name; 
+                localStorage.setItem('playerName', name);
+                document.getElementById('nameModal').classList.remove('open'); 
+                socket.emit('join', myName);
+                if (myName === 'BlogMix67') isAdmin = true; 
+            }
         }
 
         function resizeCanvas() {
@@ -167,7 +217,7 @@
 
         socket.on('update_users', (users) => {
             allUsers = users;
-            document.getElementById('onlineCounter').innerText = `Онлайн: ${users.length}`;
+            document.getElementById('onlineCount').innerText = users.length;
             if (isAdmin) renderAdminUsers();
         });
 
@@ -187,13 +237,15 @@
         // Админка
         const secretBtn = document.getElementById('secretBtn');
         secretBtn.addEventListener('click', () => {
-            if (isAdmin || hasSecretCode) {
-                isAdmin = true;
+            if (isAdmin) {
                 document.getElementById('adminPanel').classList.add('open');
             } else {
                 const code = prompt('Введите код автора:');
-                if (code === 'BlogMix67') { hasSecretCode = true; isAdmin = true; alert('Код верный! Админка активирована.'); document.getElementById('adminPanel').classList.add('open'); }
-                else if (code !== null) alert('Неверный код!');
+                if (code === 'BlogMix67') { 
+                    isAdmin = true; 
+                    alert('Код верный! Админка активирована.'); 
+                    document.getElementById('adminPanel').classList.add('open'); 
+                } else if (code !== null) alert('Неверный код!');
             }
         });
 
@@ -201,7 +253,7 @@
             const list = document.getElementById('usersList');
             list.innerHTML = '';
             allUsers.forEach(u => {
-                if (u.name === myName && u.isAdmin) return; // Пропускаем себя
+                if (u.name === myName) return;
                 const div = document.createElement('div');
                 div.className = 'user-item';
                 div.innerHTML = `
@@ -209,7 +261,7 @@
                     <div class="user-actions">
                         ${!u.isAdmin ? `<button class="success" onclick="adminAction('${u.name}', 'grant')">Дать админку</button>` : ''}
                         ${!u.isBanned ? `<button class="danger" onclick="adminAction('${u.name}', 'ban')">Бан</button>` : ''}
-                        <button onclick="adminAction('${u.name}', 'alert')">Красный экран</button>
+                        <button class="warning" onclick="adminAction('${u.name}', 'alert')">Тревога</button>
                     </div>
                 `;
                 list.appendChild(div);
@@ -220,13 +272,27 @@
             socket.emit('admin_action', { targetName, type, text: "ВНИМАНИЕ ОТ АДМИНА!" });
         };
 
-        function sendAnnounce() { socket.emit('announce', document.getElementById('announceInput').value); document.getElementById('announceInput').value = ''; }
+        function sendAnnounce() { 
+            const text = document.getElementById('announceInput').value;
+            socket.emit('announce', text); 
+            document.getElementById('announceInput').value = ''; 
+        }
         function clearAll() { if (confirm('Точно очистить холст у ВСЕХ?')) socket.emit('clear_canvas'); }
 
-        // Мини-карта
-        minimapContainer.addEventListener('click', () => {
-            if (minimapContainer.classList.contains('expanded')) { minimapContainer.classList.remove('expanded'); setTimeout(resizeCanvas, 300); }
-            else { minimapContainer.classList.add('expanded'); setTimeout(resizeCanvas, 300); }
+        // --- МИНИ-КАРТА (РАЗВОРОТ И СВОРАЧИВАНИЕ) ---
+        minimapContainer.addEventListener('click', (e) => {
+            // Если карта уже развернута, но кликнули не по крестику - ничего не делаем
+            if (minimapContainer.classList.contains('expanded')) return;
+
+            // Если карта маленькая - разворачиваем
+            minimapContainer.classList.add('expanded');
+            setTimeout(resizeCanvas, 300);
+        });
+
+        minimapClose.addEventListener('click', (e) => {
+            e.stopPropagation(); // Чтобы клик не сработал на контейнере
+            minimapContainer.classList.remove('expanded');
+            setTimeout(resizeCanvas, 300);
         });
 
         function drawMinimap() {
@@ -249,6 +315,7 @@
             mapCtx.translate(w/2 - ((minX + maxX) / 2) * scale, h/2 - ((minZ + maxZ) / 2) * scale);
             mapCtx.strokeStyle = 'rgba(118, 75, 162, 0.6)';
             mapCtx.lineWidth = minimapContainer.classList.contains('expanded') ? 3 : 1;
+            
             lines.forEach(l => {
                 if (l.isEraser) return;
                 mapCtx.beginPath(); mapCtx.moveTo(l.x0 * scale, l.y0 * scale); mapCtx.lineTo(l.x1 * scale, l.y1 * scale); mapCtx.stroke();
@@ -256,7 +323,7 @@
             mapCtx.restore();
         }
 
-        // Логика рисования
+        // --- РИСОВАНИЕ ---
         let isDrawing = false, isPanning = false, lastX = 0, lastY = 0, initialDist = 0, initialAngle = 0, lastTouchX = 0, lastTouchY = 0;
         canvas.addEventListener('contextmenu', e => e.preventDefault());
         function screenToWorld(sx, sy) { const cx = canvas.width/2, cy = canvas.height/2; let dx = sx-cx, dy = sy-cy; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation); let rx = dx*cos - dy*sin, ry = dx*sin + dy*cos; return { x: cam.x + (rx/cam.zoom), y: cam.z + (ry/cam.zoom) }; }
@@ -264,7 +331,6 @@
         function drawLine(data) { ctx.save(); applyCameraTransform(); ctx.beginPath(); ctx.moveTo(data.x0, data.y0); ctx.lineTo(data.x1, data.y1); if (data.isEraser) ctx.globalCompositeOperation = 'destination-out'; else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; } ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
         function redrawAll() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); lines.forEach(line => drawLine(line)); drawMinimap(); }
 
-        // Тач
         canvas.addEventListener('touchstart', (e) => {
             if (isBanned) return;
             e.preventDefault();
@@ -302,7 +368,6 @@
             else if (e.touches.length === 1) { isPanning = false; isDrawing = true; const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY); lastX = world.x; lastY = world.y; }
         }, { passive: false });
 
-        // Мышь
         canvas.addEventListener('mousedown', (e) => {
             if (isBanned) return;
             if (e.button === 2) { isPanning = true; lastTouchX = e.clientX; lastTouchY = e.clientY; }
@@ -326,7 +391,7 @@
         canvas.addEventListener('mouseleave', () => { isDrawing = false; isPanning = false; });
         canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.1, Math.min(cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 10)); redrawAll(); }, { passive: false });
 
-        // Интерфейс
+        // --- ИНТЕРФЕЙС ---
         function setTool(tool) {
             if (isBanned && tool !== 'none') return;
             currentTool = tool;
