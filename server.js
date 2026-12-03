@@ -7,33 +7,48 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } });
 
 let allLines = [];
+let allShapes = []; // Храним фигуры отдельно
 let users = {}; 
 let currentAnnouncement = "";
 
 io.on('connection', (socket) => {
-    users[socket.id] = { id: socket.id, name: "Гость", isAdmin: false, isBanned: false };
+    users[socket.id] = { id: socket.id, name: "", isAdmin: false, isBanned: false, x: 0, z: 0 };
     
-    socket.emit('init', { lines: allLines, announcement: currentAnnouncement });
-    io.emit('update_users', Object.values(users));
+    socket.emit('init', { lines: allLines, shapes: allShapes, announcement: currentAnnouncement });
+    io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
 
     socket.on('join', (name) => {
+        if (!name || name.trim() === "") return socket.emit('join_error', 'Введите имя!');
+        
+        // Проверка на одинаковые имена
+        const isTaken = Object.values(users).some(u => u.name.toLowerCase() === name.toLowerCase() && u.id !== socket.id);
+        if (isTaken) {
+            return socket.emit('join_error', 'Это имя уже занято!');
+        }
+
         if (users[socket.id]) {
             users[socket.id].name = name;
-            // Если зашел автор, даем админку автоматически
-            if (name === 'BlogMix67') {
-                users[socket.id].isAdmin = true;
-                socket.emit('admin_authenticated');
-            }
-            io.emit('update_users', Object.values(users));
+            if (name === 'BlogMix67') users[socket.id].isAdmin = true;
+            
+            socket.emit('join_success');
+            io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
         }
     });
 
-    // СЕКРЕТНАЯ АВТОРИЗАЦИЯ (если ввели код)
     socket.on('auth_admin', (code) => {
         if (code === 'BlogMix67' && users[socket.id]) {
             users[socket.id].isAdmin = true;
             socket.emit('admin_authenticated');
-            io.emit('update_users', Object.values(users));
+            io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
+        }
+    });
+
+    socket.on('move', (pos) => {
+        if (users[socket.id]) {
+            users[socket.id].x = pos.x;
+            users[socket.id].z = pos.z;
+            // Обновляем позиции не так часто, чтобы не спамить
+            socket.broadcast.emit('update_users', Object.values(users).filter(u => u.name !== ""));
         }
     });
 
@@ -44,10 +59,16 @@ io.on('connection', (socket) => {
         socket.broadcast.emit('draw', data);
     });
 
+    socket.on('add_shape', (shape) => {
+        if (users[socket.id] && users[socket.id].isBanned) return; 
+        allShapes.push(shape);
+        socket.broadcast.emit('add_shape', shape);
+    });
+
     socket.on('clear_canvas', () => {
-        // Проверка прав на сервере
         if (!users[socket.id] || !users[socket.id].isAdmin) return;
         allLines = [];
+        allShapes = [];
         io.emit('canvas_cleared');
     });
 
@@ -65,12 +86,12 @@ io.on('connection', (socket) => {
 
         if (data.type === 'grant') {
             users[targetEntry.id].isAdmin = true;
-            io.emit('update_users', Object.values(users));
+            io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
             io.to(targetEntry.id).emit('you_are_admin');
         } 
         else if (data.type === 'ban') {
             users[targetEntry.id].isBanned = true;
-            io.emit('update_users', Object.values(users));
+            io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
             io.to(targetEntry.id).emit('you_are_banned');
         }
         else if (data.type === 'alert') {
@@ -80,7 +101,7 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         delete users[socket.id];
-        io.emit('update_users', Object.values(users));
+        io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
     });
 });
 
