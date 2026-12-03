@@ -2,6 +2,11 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <!-- Запрет на кеширование, чтобы телефон сразу видел обновления -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>L-ning | Бесконечное рисование</title>
     <link rel="manifest" href="manifest.json">
@@ -16,10 +21,9 @@
 
         canvas {
             display: block; position: absolute; top: 0; left: 0;
-            cursor: crosshair; touch-action: none;
+            cursor: crosshair; touch-action: none; /* Критически важно для телефонов */
         }
 
-        /* Плашка координат */
         .coords-display {
             position: absolute; top: 20px; left: 20px;
             background: rgba(230, 230, 230, 0.85);
@@ -32,7 +36,6 @@
         }
         .coords-display:hover { background: rgba(220, 220, 220, 1); transform: scale(1.02); }
 
-        /* Панель инструментов (Десктоп) */
         .toolbar {
             position: absolute; bottom: 30px; left: 50%;
             transform: translateX(-50%);
@@ -111,12 +114,9 @@
             white-space: nowrap;
         }
 
-        /* =========================================
-           АДАПТИВНОСТЬ ДЛЯ ТЕЛЕФОНОВ (СЖАТЫЙ ИНТЕРФЕЙС)
-           ========================================= */
         @media (max-width: 768px) {
-            .desktop-only { display: none !important; } /* Скрываем поворот на телефоне */
-            .hint { display: none !important; } /* Скрываем подсказку */
+            .desktop-only { display: none !important; }
+            .hint { display: none !important; }
 
             .coords-display {
                 top: 10px; left: 10px;
@@ -190,7 +190,6 @@
             </div>
         </div>
 
-        <!-- Кнопки поворота (скроются на телефоне) -->
         <div class="tool-group desktop-only">
             <button class="tool-btn" id="rotLeft" title="Повернуть влево">🔄</button>
             <button class="tool-btn" id="rotRight" title="Повернуть вправо">🔁</button>
@@ -201,14 +200,13 @@
         </div>
     </div>
 
-    <div class="hint">ПК: ПКМ — двигать, Колесико — зум. Телефон: 2 пальца — двигать, зум и поворот.</div>
+    <div class="hint">ПК: ПКМ — двигать, Колесико — зум. Телефон: 1 палец — рисовать, 2 пальца — двигать/зум.</div>
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
         
-        // UI
         const colorPicker = document.getElementById('colorPicker');
         const penSizeSlider = document.getElementById('penSize');
         const eraserSizeSlider = document.getElementById('eraserSize');
@@ -218,16 +216,20 @@
         const tpInput = document.getElementById('tpInput');
         const toast = document.getElementById('toast');
 
-        // Состояние
         let currentTool = 'pen'; 
         let currentColor = colorPicker.value;
 
-        // Камера
+        // Защита от битых данных в памяти телефона
+        function getSafeFloat(key, defaultVal) {
+            let val = parseFloat(localStorage.getItem(key));
+            return (Number.isFinite(val) && val !== 0) ? val : defaultVal;
+        }
+
         let cam = {
-            x: parseFloat(localStorage.getItem('camX')) || 0,
-            z: parseFloat(localStorage.getItem('camZ')) || 0,
-            zoom: parseFloat(localStorage.getItem('camZoom')) || 1,
-            rotation: parseFloat(localStorage.getItem('camRot')) || 0
+            x: getSafeFloat('camX', 0),
+            z: getSafeFloat('camZ', 0),
+            zoom: getSafeFloat('camZoom', 1),
+            rotation: getSafeFloat('camRot', 0)
         };
 
         let lines = []; 
@@ -259,7 +261,6 @@
             updateCoordsUI();
         }
 
-        // --- МАТЕМАТИКА КАМЕРЫ ---
         function screenToWorld(sx, sy) {
             const cx = canvas.width / 2;
             const cy = canvas.height / 2;
@@ -284,107 +285,44 @@
             ctx.translate(-cam.x, -cam.z);
         }
 
-        // --- ВЗАИМОДЕЙСТВИЕ ---
+        // --- УПРАВЛЕНИЕ СОСТОЯНИЕМ ---
         let isDrawing = false;
         let isPanning = false;
         let lastScreenX = 0, lastScreenY = 0;
-        let initialDist = 0, initialAngle = 0; // Для мультитача
+        let initialDist = 0, initialAngle = 0;
 
         const socket = io('https://l-ning.onrender.com');
         canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-        function startAction(e) {
-            const isRightClick = e.button === 2;
+        // --- ТЕЛЕФОН (TOUCH) ---
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
             const touches = e.touches;
 
-            if (touches && touches.length === 2) {
-                initialDist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-                initialAngle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
-            }
-
-            if (isRightClick || (touches && touches.length === 2)) {
-                isPanning = true;
-                const pos = touches && touches.length === 2 ? 
-                    { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 } : 
-                    { x: e.clientX, y: e.clientY };
-                lastScreenX = pos.x;
-                lastScreenY = pos.y;
-                if (isRightClick) canvas.style.cursor = 'grabbing';
-                return;
-            }
-
-            if (!isRightClick && (!touches || touches.length === 1)) {
+            if (touches.length === 1) {
+                // Один палец - рисование
                 isDrawing = true;
-                const pos = touches ? touches[0] : e;
-                const world = screenToWorld(pos.clientX, pos.clientY);
+                isPanning = false;
+                const world = screenToWorld(touches[0].clientX, touches[0].clientY);
                 lastScreenX = world.x;
                 lastScreenY = world.y;
+            } else if (touches.length === 2) {
+                // Два пальца - движение и зум
+                isDrawing = false;
+                isPanning = true;
+                initialDist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+                initialAngle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
+                lastScreenX = (touches[0].clientX + touches[1].clientX) / 2;
+                lastScreenY = (touches[0].clientY + touches[1].clientY) / 2;
             }
-        }
+        }, { passive: false });
 
-        function doAction(e) {
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
             const touches = e.touches;
 
-            // --- ЗУМ И ПОВОРОТ (2 ПАЛЬЦА) ---
-            if (touches && touches.length === 2) {
-                if (!isPanning) {
-                    isPanning = true; // На всякий случай
-                }
-                
-                const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-                const angle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
-
-                if (initialDist > 0) {
-                    const zoomFactor = dist / initialDist;
-                    cam.zoom = Math.max(0.1, Math.min(cam.zoom * zoomFactor, 10));
-                    
-                    const angleDiff = angle - initialAngle;
-                    cam.rotation += angleDiff;
-                    
-                    saveCamera();
-                    redrawAll();
-                }
-                initialDist = dist;
-                initialAngle = angle;
-                
-                // Также двигаем холст за центром двух пальцев
-                const pos = { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 };
-                const dx = pos.x - lastScreenX;
-                const dy = pos.y - lastScreenY;
-                const cos = Math.cos(-cam.rotation);
-                const sin = Math.sin(-cam.rotation);
-                cam.x -= (dx * cos - dy * sin) / cam.zoom;
-                cam.z -= (dx * sin + dy * cos) / cam.zoom;
-                lastScreenX = pos.x;
-                lastScreenY = pos.y;
-
-                return;
-            }
-
-            // --- ПЕРЕМЕЩЕНИЕ (ПКМ или 1 палец если не рисуем) ---
-            if (isPanning) {
-                const pos = touches && touches.length === 1 ? touches[0] : { x: e.clientX, y: e.clientY };
-                const dx = pos.x - lastScreenX;
-                const dy = pos.y - lastScreenY;
-                
-                const cos = Math.cos(-cam.rotation);
-                const sin = Math.sin(-cam.rotation);
-                cam.x -= (dx * cos - dy * sin) / cam.zoom;
-                cam.z -= (dx * sin + dy * cos) / cam.zoom;
-
-                lastScreenX = pos.x;
-                lastScreenY = pos.y;
-                
-                saveCamera();
-                redrawAll();
-                return;
-            }
-
-            // --- РИСОВАНИЕ ---
-            if (isDrawing) {
-                const pos = touches ? touches[0] : e;
-                const world = screenToWorld(pos.clientX, pos.clientY);
-                
+            if (isDrawing && touches.length === 1) {
+                const world = screenToWorld(touches[0].clientX, touches[0].clientY);
                 let size = currentTool === 'eraser' ? parseInt(eraserSizeSlider.value) : parseInt(penSizeSlider.value);
                 let isEraser = currentTool === 'eraser';
                 let color = isEraser ? null : currentColor;
@@ -401,52 +339,97 @@
 
                 lastScreenX = world.x;
                 lastScreenY = world.y;
+            } else if (isPanning && touches.length === 2) {
+                const dist = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+                const angle = Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
+                
+                if (initialDist > 0) {
+                    cam.zoom = Math.max(0.1, Math.min(cam.zoom * (dist / initialDist), 10));
+                    cam.rotation += (angle - initialAngle);
+                    saveCamera();
+                    redrawAll();
+                }
+                initialDist = dist;
+                initialAngle = angle;
+
+                const pos = { x: (touches[0].clientX + touches[1].clientX)/2, y: (touches[0].clientY + touches[1].clientY)/2 };
+                const dx = pos.x - lastScreenX;
+                const dy = pos.y - lastScreenY;
+                const cos = Math.cos(-cam.rotation);
+                const sin = Math.sin(-cam.rotation);
+                cam.x -= (dx * cos - dy * sin) / cam.zoom;
+                cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                
+                lastScreenX = pos.x;
+                lastScreenY = pos.y;
+                saveCamera();
+                redrawAll();
             }
-        }
+        }, { passive: false });
 
-        function stopAction() {
-            isDrawing = false;
-            isPanning = false;
-            initialDist = 0;
-            initialAngle = 0;
-            canvas.style.cursor = currentTool === 'pen' ? 'crosshair' : 'cell';
-        }
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 0) {
+                isDrawing = false;
+                isPanning = false;
+            } else if (e.touches.length === 1) {
+                // Если подняли один палец из двух, переключаемся на рисование
+                isPanning = false;
+                isDrawing = true;
+                const world = screenToWorld(e.touches[0].clientX, e.touches[0].clientY);
+                lastScreenX = world.x;
+                lastScreenY = world.y;
+            }
+        }, { passive: false });
 
-        function drawLine(data) {
-            ctx.save();
-            applyCameraTransform();
+        // --- ПК (MOUSE) ---
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 2) { // ПКМ
+                isPanning = true;
+                lastScreenX = e.clientX;
+                lastScreenY = e.clientY;
+            } else if (e.button === 0) { // ЛКМ
+                isDrawing = true;
+                const world = screenToWorld(e.clientX, e.clientY);
+                lastScreenX = world.x;
+                lastScreenY = world.y;
+            }
+        });
 
-            ctx.beginPath();
-            ctx.moveTo(data.x0, data.y0);
-            ctx.lineTo(data.x1, data.y1);
-            
-            if (data.isEraser) ctx.globalCompositeOperation = 'destination-out';
-            else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; }
-            
-            ctx.lineWidth = data.size;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.stroke();
-            
-            ctx.restore();
-        }
+        canvas.addEventListener('mousemove', (e) => {
+            if (isPanning) {
+                const dx = e.clientX - lastScreenX;
+                const dy = e.clientY - lastScreenY;
+                const cos = Math.cos(-cam.rotation);
+                const sin = Math.sin(-cam.rotation);
+                cam.x -= (dx * cos - dy * sin) / cam.zoom;
+                cam.z -= (dx * sin + dy * cos) / cam.zoom;
+                lastScreenX = e.clientX;
+                lastScreenY = e.clientY;
+                saveCamera();
+                redrawAll();
+            } else if (isDrawing) {
+                const world = screenToWorld(e.clientX, e.clientY);
+                let size = currentTool === 'eraser' ? parseInt(eraserSizeSlider.value) : parseInt(penSizeSlider.value);
+                let isEraser = currentTool === 'eraser';
+                let color = isEraser ? null : currentColor;
 
-        function redrawAll() {
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            lines.forEach(line => drawLine(line));
-        }
+                const lineData = {
+                    x0: lastScreenX, y0: lastScreenY,
+                    x1: world.x, y1: world.y,
+                    color: color, size: size, isEraser: isEraser
+                };
+                lines.push(lineData);
+                drawLine(lineData);
+                socket.emit('draw', lineData);
 
-        // --- СОБЫТИЯ ---
-        canvas.addEventListener('mousedown', startAction);
-        canvas.addEventListener('mousemove', doAction);
-        canvas.addEventListener('mouseup', stopAction);
-        canvas.addEventListener('mouseleave', stopAction);
+                lastScreenX = world.x;
+                lastScreenY = world.y;
+            }
+        });
 
-        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startAction(e); }, { passive: false });
-        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); doAction(e); }, { passive: false });
-        canvas.addEventListener('touchend', stopAction);
-        canvas.addEventListener('touchcancel', stopAction);
+        canvas.addEventListener('mouseup', () => { isDrawing = false; isPanning = false; });
+        canvas.addEventListener('mouseleave', () => { isDrawing = false; isPanning = false; });
 
         canvas.addEventListener('wheel', (e) => {
             e.preventDefault();
@@ -461,22 +444,38 @@
             drawLine(data);
         });
 
-        // --- ИНТЕРФЕЙС ---
+        function drawLine(data) {
+            ctx.save();
+            applyCameraTransform();
+            ctx.beginPath();
+            ctx.moveTo(data.x0, data.y0);
+            ctx.lineTo(data.x1, data.y1);
+            if (data.isEraser) ctx.globalCompositeOperation = 'destination-out';
+            else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; }
+            ctx.lineWidth = data.size;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function redrawAll() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            lines.forEach(line => drawLine(line));
+        }
+
         function setTool(tool) {
             currentTool = tool;
             penBtn.classList.remove('active');
             eraserBtn.classList.remove('active');
-            
             if (tool === 'pen') { penBtn.classList.add('active'); canvas.style.cursor = 'crosshair'; }
             else if (tool === 'eraser') { eraserBtn.classList.add('active'); canvas.style.cursor = 'cell'; }
         }
 
         penBtn.onclick = () => setTool('pen');
         eraserBtn.onclick = () => setTool('eraser');
-        colorPicker.addEventListener('input', (e) => {
-            currentColor = e.target.value;
-            setTool('pen'); 
-        });
+        colorPicker.addEventListener('input', (e) => { currentColor = e.target.value; setTool('pen'); });
 
         coordsDisplay.addEventListener('click', () => {
             const textToCopy = `X: ${formatCoord(cam.x)} | Z: ${formatCoord(cam.z)}`;
@@ -488,31 +487,19 @@
 
         tpInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
-                const val = tpInput.value;
-                const numbers = val.match(/-?\d+/g); 
-                
+                const numbers = tpInput.value.match(/-?\d+/g); 
                 if (numbers && numbers.length >= 2) {
                     cam.x = parseInt(numbers[0]);
                     cam.z = parseInt(numbers[1]);
                     saveCamera();
                     redrawAll();
                     tpInput.value = '';
-                } else {
-                    alert('Вставь координаты, например: X: 00150 | Z: -00020');
-                }
+                } else alert('Вставь координаты, например: X: 00150 | Z: -00020');
             }
         });
 
-        document.getElementById('rotLeft').onclick = () => {
-            cam.rotation -= Math.PI / 12;
-            saveCamera();
-            redrawAll();
-        };
-        document.getElementById('rotRight').onclick = () => {
-            cam.rotation += Math.PI / 12;
-            saveCamera();
-            redrawAll();
-        };
+        document.getElementById('rotLeft').onclick = () => { cam.rotation -= Math.PI / 12; saveCamera(); redrawAll(); };
+        document.getElementById('rotRight').onclick = () => { cam.rotation += Math.PI / 12; saveCamera(); redrawAll(); };
 
         setTool('pen');
     </script>
