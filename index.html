@@ -10,10 +10,8 @@
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Nunito', sans-serif; background-color: #ffffff; user-select: none; }
         canvas { display: block; position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; }
 
-        /* Координаты (слева сверху) */
+        /* Координаты и Онлайн */
         .coords-display { position: absolute; top: 10px; left: 10px; background: rgba(230, 230, 230, 0.85); backdrop-filter: blur(5px); padding: 5px 10px; border-radius: 8px; font-family: monospace; font-size: 12px; font-weight: 800; color: #333; cursor: pointer; border: 1px solid rgba(180, 180, 180, 0.6); z-index: 10; }
-        
-        /* Онлайн (слева под координатами) */
         .online-counter { position: absolute; top: 40px; left: 10px; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.8); padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; color: #333; border: 1px solid #ccc; z-index: 10; }
         .online-dot { width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; box-shadow: 0 0 5px #2ecc71; }
 
@@ -28,25 +26,9 @@
         /* Объявление */
         .announcement-banner { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(255, 235, 59, 0.95); padding: 8px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; color: #333; z-index: 11; display: none; border: 2px solid #fbc02d; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; max-width: 80vw; }
 
-        /* Мини-карта */
-        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 100px; height: 100px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: all 0.3s ease; }
-        
-        /* Развернутая мини-карта */
-        .minimap-container.expanded { top: 0; left: 0; width: 100vw; height: 100vh; border-radius: 0; z-index: 50; background: #fff; }
-        
+        /* Мини-карта (только в углу) */
+        .minimap-container { position: absolute; bottom: 100px; right: 15px; width: 100px; height: 100px; background: rgba(255,255,255,0.8); border: 2px solid rgba(180, 180, 180, 0.6); border-radius: 12px; z-index: 10; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         #minimapCanvas { width: 100%; height: 100%; display: block; }
-
-        /* Кнопка выхода из мини-карты */
-        .minimap-close {
-            position: absolute; top: 15px; right: 15px;
-            width: 44px; height: 44px; background: rgba(231, 76, 60, 0.95);
-            color: white; border-radius: 50%; display: none;
-            justify-content: center; align-items: center;
-            font-size: 20px; font-weight: bold; cursor: pointer; z-index: 60;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 2px solid white;
-        }
-        .minimap-close:active { transform: scale(0.9); }
-        .minimap-container.expanded .minimap-close { display: flex; }
 
         /* Панель инструментов */
         .toolbar { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 10px 15px; border-radius: 20px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 10; border: 1px solid rgba(255, 255, 255, 0.6); width: 95vw; max-width: 500px; box-sizing: border-box; }
@@ -132,11 +114,12 @@
         
         <h3 style="font-size: 16px; margin-bottom: 10px;">Игроки онлайн:</h3>
         <div id="usersList"></div>
+        
+        <button onclick="logoutAdmin()" style="background:#95a5a6; margin-top: 15px; font-size: 12px;">Выйти из админки</button>
     </div>
 
-    <!-- Мини-карта -->
+    <!-- Мини-карта (только отображение) -->
     <div class="minimap-container" id="minimapContainer">
-        <div class="minimap-close" id="minimapClose">✖</div>
         <canvas id="minimapCanvas"></canvas>
     </div>
 
@@ -165,7 +148,6 @@
         const minimapCanvas = document.getElementById('minimapCanvas');
         const mapCtx = minimapCanvas.getContext('2d');
         const minimapContainer = document.getElementById('minimapContainer');
-        const minimapClose = document.getElementById('minimapClose');
 
         const socket = io('https://l-ning.onrender.com');
 
@@ -174,7 +156,6 @@
         let waypoints = JSON.parse(localStorage.getItem('waypoints')) || [];
         let cam = { x: 0, z: 0, zoom: 1, rotation: 0 };
 
-        // Загрузка сохраненного имени
         window.onload = () => { 
             resizeCanvas(); 
             const savedName = localStorage.getItem('playerName');
@@ -182,7 +163,10 @@
                 myName = savedName;
                 document.getElementById('nameModal').classList.remove('open');
                 socket.emit('join', myName);
-                if (myName === 'BlogMix67') isAdmin = true;
+                
+                if (localStorage.getItem('adminAuth') === 'true') {
+                    socket.emit('auth_admin', 'BlogMix67');
+                }
             } else {
                 document.getElementById('playerName').focus();
             }
@@ -195,46 +179,29 @@
                 localStorage.setItem('playerName', name);
                 document.getElementById('nameModal').classList.remove('open'); 
                 socket.emit('join', myName);
-                if (myName === 'BlogMix67') isAdmin = true; 
+                
+                if (myName === 'BlogMix67') {
+                    localStorage.setItem('adminAuth', 'true');
+                    socket.emit('auth_admin', 'BlogMix67');
+                }
             }
         }
 
         function resizeCanvas() {
             canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-            minimapCanvas.width = minimapContainer.clientWidth; minimapCanvas.height = minimapContainer.clientHeight;
+            // Мини-карта теперь всегда фиксированного размера
+            minimapCanvas.width = 100; 
+            minimapCanvas.height = 100; 
             redrawAll();
         }
         window.addEventListener('resize', resizeCanvas);
 
-        socket.on('init', (data) => {
-            lines = data.lines;
-            if (data.announcement) { document.getElementById('announcementBanner').innerText = data.announcement; document.getElementById('announcementBanner').style.display = 'block'; }
-            redrawAll();
-        });
-
-        socket.on('draw', (data) => { lines.push(data); drawLine(data); drawMinimap(); });
-        socket.on('canvas_cleared', () => { lines = []; redrawAll(); });
-
-        socket.on('update_users', (users) => {
-            allUsers = users;
-            document.getElementById('onlineCount').innerText = users.length;
+        socket.on('admin_authenticated', () => {
+            isAdmin = true;
             if (isAdmin) renderAdminUsers();
         });
 
-        socket.on('announcement', (text) => {
-            const banner = document.getElementById('announcementBanner');
-            banner.innerText = text; banner.style.display = text ? 'block' : 'none';
-        });
-
-        socket.on('you_are_admin', () => { isAdmin = true; alert('Вам выданы права администратора!'); });
-        socket.on('you_are_banned', () => { isBanned = true; alert('Вас заблокировали. Вы не можете рисовать.'); setTool('none'); });
-        socket.on('custom_alert', (text) => {
-            const alertScreen = document.getElementById('alertScreen');
-            alertScreen.innerText = text; alertScreen.style.display = 'flex';
-            setTimeout(() => { alertScreen.style.display = 'none'; }, 5000);
-        });
-
-        // Админка
+        // Секретная кнопка
         const secretBtn = document.getElementById('secretBtn');
         secretBtn.addEventListener('click', () => {
             if (isAdmin) {
@@ -242,18 +209,25 @@
             } else {
                 const code = prompt('Введите код автора:');
                 if (code === 'BlogMix67') { 
-                    isAdmin = true; 
-                    alert('Код верный! Админка активирована.'); 
+                    localStorage.setItem('adminAuth', 'true');
+                    socket.emit('auth_admin', 'BlogMix67');
                     document.getElementById('adminPanel').classList.add('open'); 
                 } else if (code !== null) alert('Неверный код!');
             }
         });
 
+        function logoutAdmin() {
+            localStorage.removeItem('adminAuth');
+            isAdmin = false;
+            alert('Вы вышли из админки. Перезайдите на сайт, чтобы обновить права.');
+            location.reload();
+        }
+
         function renderAdminUsers() {
             const list = document.getElementById('usersList');
             list.innerHTML = '';
             allUsers.forEach(u => {
-                if (u.name === myName) return;
+                if (u.name === myName) return; 
                 const div = document.createElement('div');
                 div.className = 'user-item';
                 div.innerHTML = `
@@ -277,24 +251,40 @@
             socket.emit('announce', text); 
             document.getElementById('announceInput').value = ''; 
         }
-        function clearAll() { if (confirm('Точно очистить холст у ВСЕХ?')) socket.emit('clear_canvas'); }
+        
+        function clearAll() { 
+            if (confirm('Точно очистить холст у ВСЕХ?')) socket.emit('clear_canvas'); 
+        }
 
-        // --- МИНИ-КАРТА (РАЗВОРОТ И СВОРАЧИВАНИЕ) ---
-        minimapContainer.addEventListener('click', (e) => {
-            // Если карта уже развернута, но кликнули не по крестику - ничего не делаем
-            if (minimapContainer.classList.contains('expanded')) return;
-
-            // Если карта маленькая - разворачиваем
-            minimapContainer.classList.add('expanded');
-            setTimeout(resizeCanvas, 300);
+        // СЕРВЕРНЫЕ СОБЫТИЯ
+        socket.on('init', (data) => {
+            lines = data.lines;
+            if (data.announcement) { document.getElementById('announcementBanner').innerText = data.announcement; document.getElementById('announcementBanner').style.display = 'block'; }
+            redrawAll();
         });
 
-        minimapClose.addEventListener('click', (e) => {
-            e.stopPropagation(); // Чтобы клик не сработал на контейнере
-            minimapContainer.classList.remove('expanded');
-            setTimeout(resizeCanvas, 300);
+        socket.on('draw', (data) => { lines.push(data); drawLine(data); drawMinimap(); });
+        socket.on('canvas_cleared', () => { lines = []; redrawAll(); });
+
+        socket.on('update_users', (users) => {
+            allUsers = users;
+            document.getElementById('onlineCount').innerText = users.length;
+            if (isAdmin) renderAdminUsers();
         });
 
+        socket.on('announcement', (text) => {
+            const banner = document.getElementById('announcementBanner');
+            banner.innerText = text; banner.style.display = text ? 'block' : 'none';
+        });
+
+        socket.on('you_are_banned', () => { isBanned = true; alert('Вас заблокировали. Вы не можете рисовать.'); setTool('none'); });
+        socket.on('custom_alert', (text) => {
+            const alertScreen = document.getElementById('alertScreen');
+            alertScreen.innerText = text; alertScreen.style.display = 'flex';
+            setTimeout(() => { alertScreen.style.display = 'none'; }, 5000);
+        });
+
+        // --- МИНИ-КАРТА ---
         function drawMinimap() {
             mapCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
             if (lines.length === 0) return;
@@ -314,7 +304,7 @@
             mapCtx.save();
             mapCtx.translate(w/2 - ((minX + maxX) / 2) * scale, h/2 - ((minZ + maxZ) / 2) * scale);
             mapCtx.strokeStyle = 'rgba(118, 75, 162, 0.6)';
-            mapCtx.lineWidth = minimapContainer.classList.contains('expanded') ? 3 : 1;
+            mapCtx.lineWidth = 1;
             
             lines.forEach(l => {
                 if (l.isEraser) return;
@@ -326,6 +316,7 @@
         // --- РИСОВАНИЕ ---
         let isDrawing = false, isPanning = false, lastX = 0, lastY = 0, initialDist = 0, initialAngle = 0, lastTouchX = 0, lastTouchY = 0;
         canvas.addEventListener('contextmenu', e => e.preventDefault());
+        
         function screenToWorld(sx, sy) { const cx = canvas.width/2, cy = canvas.height/2; let dx = sx-cx, dy = sy-cy; const cos = Math.cos(-cam.rotation), sin = Math.sin(-cam.rotation); let rx = dx*cos - dy*sin, ry = dx*sin + dy*cos; return { x: cam.x + (rx/cam.zoom), y: cam.z + (ry/cam.zoom) }; }
         function applyCameraTransform() { ctx.translate(canvas.width/2, canvas.height/2); ctx.scale(cam.zoom, cam.zoom); ctx.rotate(cam.rotation); ctx.translate(-cam.x, -cam.z); }
         function drawLine(data) { ctx.save(); applyCameraTransform(); ctx.beginPath(); ctx.moveTo(data.x0, data.y0); ctx.lineTo(data.x1, data.y1); if (data.isEraser) ctx.globalCompositeOperation = 'destination-out'; else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = data.color; } ctx.lineWidth = data.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
