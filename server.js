@@ -6,29 +6,69 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } });
 
-// Здесь храним историю всех линий
 let allLines = [];
+let users = {}; 
+let currentAnnouncement = "";
 
 io.on('connection', (socket) => {
-  console.log('Пользователь подключился:', socket.id);
+    users[socket.id] = { id: socket.id, name: "Гость", isAdmin: false, isBanned: false };
+    
+    socket.emit('init', { lines: allLines, announcement: currentAnnouncement });
+    io.emit('update_users', Object.values(users));
 
-  // Сразу отправляем новому пользователю всё, что уже нарисовано
-  socket.emit('init', allLines);
+    socket.on('join', (name) => {
+        if (users[socket.id]) {
+            users[socket.id].name = name;
+            io.emit('update_users', Object.values(users));
+        }
+    });
 
-  // Когда кто-то рисует, сохраняем и отправляем всем остальным
-  socket.on('draw', (data) => {
-    allLines.push(data);
-    // Защита от переполнения памяти (храним последние 20000 линий)
-    if (allLines.length > 20000) allLines.shift(); 
-    socket.broadcast.emit('draw', data);
-  });
+    socket.on('draw', (data) => {
+        if (users[socket.id] && users[socket.id].isBanned) return; 
+        allLines.push(data);
+        if (allLines.length > 30000) allLines.shift();
+        socket.broadcast.emit('draw', data);
+    });
 
-  socket.on('disconnect', () => {
-    console.log('Пользователь отключился');
-  });
+    socket.on('clear_canvas', () => {
+        if (!users[socket.id] || !users[socket.id].isAdmin) return;
+        allLines = [];
+        io.emit('canvas_cleared');
+    });
+
+    socket.on('announce', (text) => {
+        if (!users[socket.id] || !users[socket.id].isAdmin) return;
+        currentAnnouncement = text;
+        io.emit('announcement', text);
+    });
+
+    socket.on('admin_action', (data) => {
+        if (!users[socket.id] || !users[socket.id].isAdmin) return;
+
+        // Ищем игрока по имени
+        const targetEntry = Object.values(users).find(u => u.name === data.targetName);
+        if (!targetEntry) return;
+
+        if (data.type === 'grant') {
+            users[targetEntry.id].isAdmin = true;
+            io.emit('update_users', Object.values(users));
+            io.to(targetEntry.id).emit('you_are_admin');
+        } 
+        else if (data.type === 'ban') {
+            users[targetEntry.id].isBanned = true;
+            io.emit('update_users', Object.values(users));
+            io.to(targetEntry.id).emit('you_are_banned');
+        }
+        else if (data.type === 'alert') {
+            io.to(targetEntry.id).emit('custom_alert', data.text);
+        }
+    });
+
+    socket.on('disconnect', () => {
+        delete users[socket.id];
+        io.emit('update_users', Object.values(users));
+    });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Сервер запущен на порту ${PORT}`);
-});
+server.listen(PORT, () => console.log(`Server running on ${PORT}`));
