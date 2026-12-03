@@ -7,24 +7,25 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } });
 
 let allLines = [];
-let allShapes = []; // Храним фигуры отдельно
 let users = {}; 
 let currentAnnouncement = "";
 
 io.on('connection', (socket) => {
-    users[socket.id] = { id: socket.id, name: "", isAdmin: false, isBanned: false, x: 0, z: 0 };
+    users[socket.id] = { id: socket.id, name: "", isAdmin: false, isBanned: false, forcedName: false, x: 0, z: 0 };
     
-    socket.emit('init', { lines: allLines, shapes: allShapes, announcement: currentAnnouncement });
+    socket.emit('init', { lines: allLines, announcement: currentAnnouncement });
     io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
 
     socket.on('join', (name) => {
         if (!name || name.trim() === "") return socket.emit('join_error', 'Введите имя!');
         
-        // Проверка на одинаковые имена
-        const isTaken = Object.values(users).some(u => u.name.toLowerCase() === name.toLowerCase() && u.id !== socket.id);
-        if (isTaken) {
-            return socket.emit('join_error', 'Это имя уже занято!');
+        // Если ник был принудительно изменен админом, не даем его сменить
+        if (users[socket.id].forcedName) {
+            return socket.emit('join_error', 'Ваш ник был изменен администратором. Вы не можете его сменить.');
         }
+
+        const isTaken = Object.values(users).some(u => u.name.toLowerCase() === name.toLowerCase() && u.id !== socket.id);
+        if (isTaken) return socket.emit('join_error', 'Это имя уже занято!');
 
         if (users[socket.id]) {
             users[socket.id].name = name;
@@ -47,7 +48,6 @@ io.on('connection', (socket) => {
         if (users[socket.id]) {
             users[socket.id].x = pos.x;
             users[socket.id].z = pos.z;
-            // Обновляем позиции не так часто, чтобы не спамить
             socket.broadcast.emit('update_users', Object.values(users).filter(u => u.name !== ""));
         }
     });
@@ -59,16 +59,9 @@ io.on('connection', (socket) => {
         socket.broadcast.emit('draw', data);
     });
 
-    socket.on('add_shape', (shape) => {
-        if (users[socket.id] && users[socket.id].isBanned) return; 
-        allShapes.push(shape);
-        socket.broadcast.emit('add_shape', shape);
-    });
-
     socket.on('clear_canvas', () => {
         if (!users[socket.id] || !users[socket.id].isAdmin) return;
         allLines = [];
-        allShapes = [];
         io.emit('canvas_cleared');
     });
 
@@ -80,7 +73,6 @@ io.on('connection', (socket) => {
 
     socket.on('admin_action', (data) => {
         if (!users[socket.id] || !users[socket.id].isAdmin) return;
-
         const targetEntry = Object.values(users).find(u => u.name === data.targetName);
         if (!targetEntry) return;
 
@@ -96,6 +88,12 @@ io.on('connection', (socket) => {
         }
         else if (data.type === 'alert') {
             io.to(targetEntry.id).emit('custom_alert', data.text);
+        }
+        else if (data.type === 'rename') {
+            users[targetEntry.id].name = data.newName;
+            users[targetEntry.id].forcedName = true; // Блокируем смену ника
+            io.emit('update_users', Object.values(users).filter(u => u.name !== ""));
+            io.to(targetEntry.id).emit('name_forced', data.newName);
         }
     });
 
